@@ -1,7 +1,36 @@
 # Phosphor Notes: Privacy
 
-- **Telemetry:** none. No analytics, no crash reporter, no update pings.
-- **Network:** None.
-- **AI:** off by default. When on, it talks only to a model on this machine (loopback llama-server or a running Phosphor). Its output is labelled as AI.
-- **Proof:** CI runs `phosphor-notes --selftest` and the main flows inside `unshare -rn` (no network at all), so the offline claim is tested, not just stated.
-- **Your data:** stays in the paths listed in [ARCHITECTURE.md](ARCHITECTURE.md). Deleting those folders removes everything the app stored.
+- **Telemetry:** none. No analytics, no crash reporter, no update pings, no account.
+- **Network:** none in 0.1. From 0.2, exactly one optional feature uses it:
+  link previews, off by default. Turning it on explains that each preview tells
+  the linked site your IP address (D23). If the speech model is downloaded
+  rather than bundled (open question 7), that download is asked for first.
+- **Your notes:** plain files in `~/Documents/Phosphor Notes/`. Delete that
+  folder and `~/.config/phosphor-notes/` and everything the app stored is gone.
+- **AI:** off until you press Load model. The model runs on this PC. It never
+  sees locked notes. Its output is labelled and only inserted when you approve.
+- **Phosphor:** the bus is off by default. With it on, Phosphor can create and
+  add, never delete or read locked notes.
+
+## What a PIN protects (D16)
+
+Locked notes are encrypted on disk with age (scrypt), not just hidden. That
+stops anyone at your unlocked desk, anyone browsing your Documents folder, and
+any app or sync tool that copies the folder from reading them.
+
+A short PIN can still be guessed by someone who copies the file and has time,
+because a 4-digit PIN has only 10,000 options. For notes that must survive a
+stolen laptop: use a long PIN or a passphrase, and keep full-disk encryption on.
+Forget the PIN and the note is gone: there is no reset and no back door.
+
+## Shred (D18)
+
+Shred deletes a note at once instead of waiting in Trash. For a plain note,
+SSDs and snapshots may keep old copies of the blocks for a while; Notes can't
+reach those. A locked note that is shredded stays unreadable, because its
+leftovers are encrypted.
+
+## Proof
+
+CI runs `phosphor-notes --selftest` and the main flows inside `unshare -rn`
+(no network at all), so the offline claim is tested, not just stated.

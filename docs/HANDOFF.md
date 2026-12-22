@@ -1,4 +1,5 @@
-> Kept as written when the repo was created. Later changes go in DECISIONS.md, not here.
+> **Superseded on 2026-12-21** by the new direction (DECISIONS D12, [FEATURES.md](FEATURES.md)).
+> Kept as written when the repo was created, as history. Nothing was ever built or released from it.
 
 # Phosphor Notes — Handoff
 

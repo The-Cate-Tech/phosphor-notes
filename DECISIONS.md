@@ -45,3 +45,174 @@ Rust + GTK4/libadwaita (GtkSourceView for editing).
 ### D11. A command-line front end
 
 `phosphor-notes` has a plain-text CLI on the same engine as the window, for scripting, SSH and headless use.
+
+---
+
+## The new direction (Dennis, 2026-12-21)
+
+The plan above D12 (a Markdown editor with live preview over a folder of files)
+was the first sketch. Dennis's mission for Notes replaces it with an everyday
+notepad and sticky-note replacement: cards on a board, colours, checklists,
+PIN-locked notes, reminders, voice memos, and later a local model. The full
+list is [docs/FEATURES.md](docs/FEATURES.md); the reasons are below.
+
+### D12. New direction: a notepad and sticky-note replacement for everyone
+
+Replaces the v0.1 scope in the old ROADMAP and HANDOFF. The target is the
+casual user who today keeps notes in a text file, a sticky-note app or their
+phone. Power-user ideas from the first sketch (plain files, local search, "ask
+my notes") stay, but behind a simple board. No release was ever built from the
+old plan, so there is nothing to withdraw: the old plan stays only in
+[docs/HANDOFF.md](docs/HANDOFF.md) as history.
+
+### D13. Notes folder: `~/Documents/Phosphor Notes/`
+
+Answers open question 1. Dennis: every note is saved there automatically, in a
+folder that holds only this app's notes. Inside Documents because that's where
+people look for their own files and where backups (Rewind) already look.
+
+### D14. One file per note, readable without the app
+
+Each note is a Markdown file (`.md`) with a short header for its colour,
+labels, pin, reminder and checklist settings. Underline uses `<u>`, which most
+Markdown readers show. Archive and Trash are subfolders. Attachments and voice
+memos sit in an `attachments/` subfolder next to the notes. A small hidden index
+(`.phosphor-notes/`) remembers board order and caches search; deleting it loses
+nothing but order, and it's rebuilt. Reason: Notes must never trap someone's
+notes. If the app is gone, the notes still open in any text editor, Pt or
+Phosphor Doc-Docs.
+
+### D15. Locked notes are encrypted with age
+
+A locked note is stored as `<id>.md.age`, encrypted with the age format's
+passphrase mode (scrypt). Its attachments, voice memos and saved versions are
+encrypted the same way. The file name is a random id, so it doesn't give away
+the title. Reasons: hiding a note behind a PIN screen while it sits in plain
+text in Documents would be fake security. age is a small, audited, open format
+with independent tools (`age`, `rage`), so a locked note can still be opened
+without Phosphor Notes, with the PIN. The Rust crate is MIT/Apache-2.0.
+
+### D16. Say plainly what a PIN protects
+
+A 4-digit PIN has 10,000 possibilities. Scrypt makes each guess slow, but
+someone who copies the file can still try them all. So the app says: a PIN
+keeps out people at your desk or browsing your files; for anything that must
+survive a stolen laptop, use a longer PIN or a passphrase, and keep full-disk
+encryption on. Settings allows 4 to 12 digits or a passphrase. The minimum is
+open question 3.
+
+### D17. Phosphor Notes PIN and per-note PINs
+
+Dennis's design: turning a note's lock on asks for the shared Phosphor Notes
+PIN (set at first start, skippable, changeable in Settings) or a PIN for that
+note only. Changing the shared PIN re-encrypts every note that uses it, which
+needs the old PIN once. Forgotten PINs can't be reset: there is no back door,
+on purpose, and the app says so before the first lock.
+
+### D18. Trash for 7 days, or Shred
+
+Deleted notes go to Trash and are removed after 7 days. Shred skips Trash and
+deletes at once. The first delete asks which you want as the default, and says
+Shred can't be undone. Honest limit, written in the app's help: on SSDs, Btrfs
+and LVM snapshots, deleting a plain file can't guarantee the old blocks are
+gone. A *locked* note shredded is effectively gone for good, because without the
+PIN its leftover blocks can't be read.
+
+### D19. Rich-text editor that writes Markdown (replaces D10's GtkSourceView)
+
+People expect bold to look bold, not `**bold**`. The editor is a GtkTextView
+with formatting tags (H1, H2, bold, italic, underline, checklists, nested
+items) that reads and writes the Markdown of D14. GtkSourceView isn't needed.
+Stack otherwise unchanged: Rust + GTK4/libadwaita.
+
+### D20. Version history on every save
+
+Each save keeps a snapshot in the note's hidden history (encrypted if the note
+is locked). History is trimmed by age and count (numbers set during building).
+A snapshot can be restored or saved as HTML.
+
+### D21. Reminders are Notes' own GNOME notifications
+
+A reminder rings as a GNOME notification with the system sound, through a small
+background service started by the background portal, the same way Phosphor
+Date rings alarms. Reason: GNOME has no shared alarm service apps can hand a
+reminder to. Also sending it to Phosphor Date or GNOME Calendar is open
+question 4.
+
+### D22. No desktop widgets; Android gets them
+
+GNOME has no home-screen widgets an app can add. As Dennis said, they're
+dropped on the desktop and kept in the plan for Android. Desktop stand-ins: a
+"new note" keyboard shortcut set up from Settings (Rocky 10's GNOME lacks the
+global-shortcuts portal, so it's a GNOME custom shortcut running
+`phosphor-notes --new`), pop-out sticky windows, and later notes in GNOME's
+Activities search.
+
+### D23. Link previews are off by default
+
+Making a preview card means fetching the page, which tells that site your IP
+address and that you saved the link. That breaks "nothing leaves the PC", so
+previews are off until you turn them on, with that explanation first. This is
+Notes' only network feature.
+
+### D24. "Open as a document" goes to Phosphor Doc-Docs
+
+When a note outgrows Notes, one click makes a Phosphor Doc-Docs document in
+Documents (outside the Phosphor Notes folder, which holds only notes) and opens
+it. The note stays, with a link to the document. Until Doc-Docs ships, the
+button saves the note as a document file and shows it in Phosphor Files. The
+file type is open question 5.
+
+### D25. Voice memos in 0.1, transcripts in 0.2
+
+Recording and playback (Opus, through GStreamer) are simple and come first.
+Transcripts need a speech model: a small one that runs well on the CPU
+(Moonshine, or Whisper tiny/base through whisper.cpp), the same family
+Phosphor U uses. Their code is MIT; each model's licence is checked and
+recorded in LICENSING.md before one is chosen.
+Whether it's bundled or downloaded on first use is open question 7.
+
+### D26. "Load model" and "Eject" instead of requiring Phosphor
+
+Dennis: Notes shouldn't need the flagship running. A small Load model button
+picks any GGUF from a folder you choose; Eject at the top unloads it. While a
+model is loaded, it can use Notes' tools (draft a list, suggest a title, search,
+categorise), always as a proposal you approve (D6). Ejected, all model features
+are off and hidden. llama.cpp (MIT) runs it, CPU by default. Locked notes are
+never given to a model.
+
+### D27. Phosphor connects through the bus, with a fence
+
+Phosphor's chat can create notes, add or tick list items, find notes and save
+chat answers into notes, each returned with a link and Undo. It can never
+delete, overwrite or read locked notes. Notes asked for as a "doc" go to
+Phosphor Doc-Docs. The bus is off until turned on.
+
+### D28. Text from photos is a Roadmap feature, with Phosphor
+
+Pulling text out of photos and screenshots needs OCR and, to be good, a vision
+model. It's deliberately not at launch: Notes must first work reliably for
+casual users with no model at all. Why it's worth doing later: phones made
+"photograph it, search it later" normal, and PCs never caught up. With Phosphor
+running, a receipt, a whiteboard or a screenshot dropped into a note becomes
+searchable, copyable text, so the PC becomes as handy as the phone for this,
+without sending pictures to anyone's cloud.
+
+### D29. Drawing is a Roadmap feature, mouse first
+
+Drawing and photo markup (pens, highlighter, grids, zoom, lasso) are a large
+piece of work on their own. On the desktop they start with the mouse
+(hold the button and draw), then USB and Bluetooth drawing tablets. Searching
+handwriting comes after drawing. On Android, touch and stylus come natively.
+
+### D30. Our own words and names
+
+Notes covers what people expect from popular note apps, but in its own words
+and art: no other product's names, labels, artwork or icons. Feature names in
+the app are Phosphor's ("Help me make a list", "Shred", "Phosphor Notes PIN").
+
+### D31. Release tiers
+
+0.1 is everything a casual user needs with no model and no network. 0.2 adds
+the local model and voice transcripts. 0.3 adds Phosphor. Everything else is
+Roadmap. Proposed 2026-12-21; open question 1 until Dennis confirms.
