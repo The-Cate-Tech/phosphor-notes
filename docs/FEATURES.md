@@ -10,8 +10,8 @@ feature is tagged with when it comes:
 - **0.3**: working with Phosphor (the suite's local assistant).
 - **Roadmap**: wanted, not scheduled. Each one gets its own decision before work starts.
 
-Tiers marked *(proposed)* are a suggestion waiting on Dennis's OK
-([OPEN-QUESTIONS.md](../OPEN-QUESTIONS.md), question 1).
+The split was confirmed by Dennis on 2026-12-21 (D32). Items still marked
+*(proposed)* are placement suggestions within it.
 
 ## What it is
 
@@ -32,7 +32,9 @@ so they can carry over to it.
 | The Phosphor Notes PIN | Offered at first start (skippable) and changeable in Settings. Changing it re-locks every note that uses it, so the old PIN is needed once. |
 | What locking does | The note's text, checklist, attachments, voice memos and version history are encrypted on disk (D15). The card on the board shows only its colour and "Locked note". |
 | Forgotten PIN | The note can't be recovered, by anyone. The app says this before you lock anything. |
-| Honesty | A short PIN keeps out people at your desk and anyone glancing through your Documents folder. It won't stop someone who copies the file and has time to guess (D16). Settings offers longer PINs and passphrases, and says why. |
+| Re-locking | An unlocked note stays readable for 5 minutes, then locks again. Settings has a slider of recommended times and "Never re-lock" (until Notes quits). The file on disk stays encrypted either way (D33). |
+| PIN length | 4 digits minimum. Choosing 4 shows a short pop-up recommending 6 or more; longer PINs and passphrases are always allowed (D34). |
+| Honesty | A short PIN keeps out people at your desk and anyone glancing through your Documents folder. It won't stop someone who copies the file and has time to guess (D16). |
 
 Locked notes are left out of search results, previews, the model and Phosphor
 until you unlock them.
@@ -152,4 +154,5 @@ runs. The model never sees locked notes.
 ## Not planned
 
 - Sharing or collaborating on notes through a server. There's no account and no
-  cloud. How to share a note is open question 6.
+  cloud. "Share" will mean handing a note on to Phosphor Doc-Docs or Phosphor;
+  how is on the Roadmap (D36).

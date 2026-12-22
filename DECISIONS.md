@@ -216,3 +216,39 @@ the app are Phosphor's ("Help me make a list", "Shred", "Phosphor Notes PIN").
 0.1 is everything a casual user needs with no model and no network. 0.2 adds
 the local model and voice transcripts. 0.3 adds Phosphor. Everything else is
 Roadmap. Proposed 2026-12-21; open question 1 until Dennis confirms.
+
+## Answers from Dennis (2026-12-21, evening)
+
+### D32. Release split confirmed
+
+D31's split stands: 0.1 with no model and no network, 0.2 local model and
+voice, 0.3 Phosphor, the rest Roadmap. Answers open question 1.
+
+### D33. An unlocked note re-locks after 5 minutes, adjustable
+
+Answers open question 2. People open their notes app many times a day, so
+asking for the PIN every time would drive them away. Default: a note you
+unlock stays readable for 5 minutes. Settings has a slider of recommended times
+and a **Never re-lock** choice (stays readable until Notes quits). Re-locking
+only drops the readable copy from memory: the file on disk is always encrypted,
+whatever the setting.
+
+### D34. Shortest PIN is 4 digits, with a nudge toward 6
+
+Answers open question 3. 4 digits are allowed. Choosing 4 shows a short,
+friendly pop-up recommending 6 or more and saying why in one sentence; it
+doesn't block. Longer PINs and passphrases are always available.
+
+### D35. Privacy without friction for newcomers
+
+Dennis's principle for Notes and the suite: newcomers to privacy get little
+friction, and Notes helps them raise their privacy step by step as they gain
+confidence (nudges like D34, never walls). Privacy and no telemetry wherever
+possible is always the goal, and the app stays open source. Every privacy
+feature should work at its easiest setting first and explain the stronger one.
+
+### D36. Sharing means handing a note on, not a cloud: Roadmap
+
+Answers open question 6. "Share" will mean passing a note on to Phosphor
+Doc-Docs or to Phosphor, not a sharing server. How exactly is undecided, so it
+is on the Roadmap. "Open as a document" (D24) stays as planned.

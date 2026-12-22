@@ -59,8 +59,8 @@ The exact header fields are written down before code (ROADMAP, "Before code star
 
 - Locking encrypts the note, its attachments and its versions with age's
   passphrase mode (scrypt), keyed by the Phosphor Notes PIN or the note's own PIN.
-- While a locked note is open, its text is in memory only. Closing it (timing:
-  open question 2) drops it.
+- While a locked note is open, its text is in memory only. It re-locks after
+  5 minutes by default, or the time chosen in Settings, or when Notes quits (D33).
 - Locked notes never reach search, previews, the model or the bus.
 
 ## Local model (0.2)

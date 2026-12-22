@@ -12,6 +12,13 @@
 - **Phosphor:** the bus is off by default. With it on, Phosphor can create and
   add, never delete or read locked notes.
 
+## Privacy that grows with you (D35)
+
+Notes starts easy: a 4-digit PIN works, and notes re-lock after 5 minutes. It
+then nudges you toward stronger settings (a 6-digit PIN, a passphrase, a
+shorter re-lock time) and says why, without forcing them. Privacy and no
+telemetry wherever possible is always the goal, and the code stays open source.
+
 ## What a PIN protects (D16)
 
 Locked notes are encrypted on disk with age (scrypt), not just hidden. That

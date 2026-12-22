@@ -53,8 +53,7 @@ there's no old version to replace. Reasons, one by one:
 | 0.3 | Phosphor |
 | Roadmap | Drawing, text from photos, Phosphor Listen, Android |
 
-Details: [ROADMAP.md](ROADMAP.md). The split is proposed and waiting on
-Dennis's OK ([OPEN-QUESTIONS.md](OPEN-QUESTIONS.md)).
+Details: [ROADMAP.md](ROADMAP.md). Confirmed 2026-12-21 (D32).
 
 ## How it fits the suite
 
