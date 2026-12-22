@@ -3,8 +3,11 @@
 - **Telemetry:** none. No analytics, no crash reporter, no update pings, no account.
 - **Network:** none in 0.1. From 0.2, exactly one optional feature uses it:
   link previews, off by default. Turning it on explains that each preview tells
-  the linked site your IP address (D23). If the speech model is downloaded
-  rather than bundled (open question 7), that download is asked for first.
+  the linked site your IP address (D23). Also from 0.2, first run offers
+  (unticked) to download a starter model and the speech model, each once,
+  checked by SHA-256 (D42).
+- **Other services:** none. No imports from other note apps, no third-party
+  back ends, no built-in sync (D39, D41).
 - **Your notes:** plain files in `~/Documents/Phosphor Notes/`. Delete that
   folder and `~/.config/phosphor-notes/` and everything the app stored is gone.
 - **AI:** off until you press Load model. The model runs on this PC. It never

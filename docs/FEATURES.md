@@ -56,7 +56,7 @@ until you unlock them.
 | Feature | When |
 |---|---|
 | Start a checklist, or turn any text note into checkboxes and back | 0.1 |
-| Nested items: drag an item right to put it under the one above, left to take it back out | 0.1 |
+| Nested items: drag an item right to put it under the one above, left to take it back out | Roadmap (D37) |
 | Reorder items by dragging the grip handle | 0.1 |
 | Setting: new items go at the top or the bottom | 0.1 |
 | Setting: ticked items drop into a collapsible "Checked items" section, or stay where they are | 0.1 |
@@ -85,14 +85,14 @@ or Shred by default, and says plainly that Shred can't be undone.
 | Find in note | 0.1 |
 | Version history: earlier saves of a note, restore one, or save one as HTML | 0.1 |
 | Link previews: a card for a pasted web link. **Off by default**, because fetching one tells that site your IP address (D23) | 0.2 |
-| "Open as a document": send a note that has grown into Phosphor Doc-Docs (D24) | 0.1 if Doc-Docs is out by then, else when it is |
+| "Open as a document": save a note that has grown as an `.odt` and open it in Phosphor Doc-Docs; other formats through Phosphor Convert (D24, D40) | 0.1 |
 
 ## Voice, photos and drawing
 
 | Feature | When |
 |---|---|
 | Attach photos (receipts, labels, reminders) | 0.1 |
-| Voice memos: record and play back inside a note | 0.1 |
+| Voice memos: record and play back inside a note | 0.2 (D38) |
 | Voice memo transcripts: a small speech model on the CPU writes an editable transcript next to the recording (D25) | 0.2 |
 | "Intelligence slider": choose a lighter or heavier speech and text model, depending on your PC | Roadmap |
 | Pull text out of a photo or screenshot, with Phosphor running (D28) | Roadmap |
@@ -104,7 +104,7 @@ or Shred by default, and says plainly that Shred can't be undone.
 | Feature | When |
 |---|---|
 | Search everything, typo-tolerant (the suite's shared matcher, also used by Files) | 0.1 |
-| One-click filters: reminders, lists, images, voice memos, links, labels, colours | 0.1 |
+| One-click filters: reminders, lists, images, links, labels, colours (voice memos from 0.2) | 0.1 |
 | Filters for drawings | With drawing |
 | Automatic categories (food, places, travel, music...) | 0.2, with a model loaded |
 | Smarter search with a model loaded: ask in plain words, get the notes that answer it | 0.2 |
@@ -128,7 +128,8 @@ Standard keys (Ctrl+Z, Ctrl+F, Ctrl+B...) work as usual while typing.
 ## Local model: "Load model" (0.2)
 
 A small **Load model** button opens a list of the GGUF models in a folder you
-choose. An **Eject** button at the top unloads it. Without Phosphor running and
+choose (by default the suite's shared `~/Phosphor/models/`). First run offers,
+unticked, to download one small recommended model that runs on a CPU (D42). An **Eject** button at the top unloads it. Without Phosphor running and
 without any download (D26):
 
 - **Help me make a list**: describe it ("weekend packing list"), review the
@@ -152,6 +153,10 @@ runs. The model never sees locked notes.
   ingredient list.
 
 ## Not planned
+
+- Importing from other note apps or connecting to other companies' services (D39).
+- A built-in sync service. The notes folder is plain files, so whatever already
+  syncs or backs up Documents carries them (D41).
 
 - Sharing or collaborating on notes through a server. There's no account and no
   cloud. "Share" will mean handing a note on to Phosphor Doc-Docs or Phosphor;

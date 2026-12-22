@@ -13,10 +13,10 @@ Confirmed by Dennis on 2026-12-21 (D32).
 | Version | What | Network |
 |---|---|---|
 | 0.0 (now) | Planning repo. Docs only. | none |
-| **0.1** | Board (list and grid), colours, themes, pop-out sticky windows; checklists with nesting and drag; pin, sort, labels, archive, Trash and Shred, copies; formatting, undo/redo, find, version history; PIN locks; photos and voice memos; reminders; search with filters; keyboard shortcuts; "new note" shortcut; "Open as a document" if Doc-Docs exists | none |
-| **0.2** | Load model / Eject; Help me make a list; title suggestions; smarter search and automatic categories; voice memo transcripts; illustrated backgrounds; link previews (opt-in); notes in GNOME's Activities search | link previews only, when turned on |
+| **0.1** | Board (list and grid), colours, themes, pop-out sticky windows; checklists (tick, reorder, convert, uncheck all, delete checked); pin, sort, labels, archive, Trash and Shred, copies; formatting, undo/redo, find, version history; PIN locks; photos; reminders; search with filters; keyboard shortcuts; "new note" shortcut; "Open as a document" (.odt) | none |
+| **0.2** | Voice memos with transcripts; Load model / Eject with an opt-in starter model; Help me make a list; title suggestions; smarter search and automatic categories;  illustrated backgrounds; link previews (opt-in); notes in GNOME's Activities search | link previews only, when turned on |
 | **0.3** | Phosphor bus: create, add, tick, find and save notes from Phosphor's chat | none |
-| Roadmap | Drawing and photo markup (mouse, then tablets); handwriting search; text from photos with Phosphor; Phosphor Listen; intelligence slider; sharing to Doc-Docs or Phosphor (D36); Android version with home-screen widgets | |
+| Roadmap | Nested checklist items (D37); Android, and how phone and PC share notes (D41); drawing and photo markup (mouse, then tablets); handwriting search; text from photos with Phosphor; Phosphor Listen; intelligence slider; sharing to Doc-Docs or Phosphor (D36) with home-screen widgets on Android | |
 | 1.0 | 0.1–0.3 complete, tested on Petra and clean installs, docs current | |
 
 Why the order: Notes has to work well for someone who never loads a model

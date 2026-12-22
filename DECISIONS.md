@@ -252,3 +252,63 @@ feature should work at its easiest setting first and explain the stronger one.
 Answers open question 6. "Share" will mean passing a note on to Phosphor
 Doc-Docs or to Phosphor, not a sharing server. How exactly is undecided, so it
 is on the Roadmap. "Open as a document" (D24) stays as planned.
+
+## More answers from Dennis (2026-12-21, night)
+
+### D37. Nested checklist items move to the Roadmap
+
+Dragging items right and left to nest them is the hardest piece of the
+editor, so it moves to the Roadmap. Everything else about checklists stays in
+0.1 and is critical: start a list, turn a note into a list and back, tick,
+reorder by dragging, new items top or bottom, the "Checked items" section,
+Uncheck all, Delete checked.
+
+### D38. Voice memos move to 0.2, with transcripts
+
+Recording, playback and transcripts ship together in 0.2. Dennis is fine with
+larger features coming later as long as they're on the Roadmap, so they get
+built and pushed when their time comes.
+
+### D39. No imports from, and no links to, other companies' services
+
+Replaces open question "Google Keep import": no. Notes reads and writes its own
+files and talks only to suite software (Doc-Docs, Convert, Files, Date,
+Phosphor) and the few trusted pieces already in use (GNOME, the system). No
+Google anything, no import from other note apps, no third-party back ends.
+Notes looks familiar because good notepads work this way, not because it
+copies one (D30).
+
+### D40. "Open as a document" makes an ODT
+
+Answers the open question on D24. The default file is OpenDocument Text
+(`.odt`), an open standard Doc-Docs and LibreOffice both open. If another
+format is wanted, Notes offers Phosphor Convert (a button that opens it with
+the file, or the command to run it).
+
+### D41. Sync: the folder is the sync point; no service is built in
+
+Notes lives in `~/Documents/Phosphor Notes/` as plain files, so whatever the
+person already uses to sync or back up Documents carries their notes too.
+Notes builds in no sync service. Dennis floated Proton Drive for the phone and
+PC (it has a good record), but a company's direction can change, so nothing is
+tied to one provider. How the Android version and the PC share notes is
+decided when Android starts (Roadmap).
+
+### D42. A recommended starter model (proposed)
+
+Load model stays for people who know GGUFs. For everyone else (to confirm with
+Dennis):
+
+- A package can't show a checkbox during `dnf install`, so the offer comes on
+  Notes' first run: "Download the starter model so Help me make a list works?
+  (about 1 GB, from Hugging Face)". Unticked by default, one network request,
+  checked by SHA-256, the same way Phosphor U downloads its starter model.
+- One models folder for the whole suite (`~/Phosphor/models/`), so a model
+  downloaded once is found by Notes, Phosphor and the other apps. If Phosphor
+  already put models there, Notes lists them and nothing is downloaded.
+- The starter is a small model that runs well on a CPU (around 1–2B parameters,
+  4-bit), with an Apache-2.0 or MIT licence. A "better" choice (around 4B) is
+  offered for PCs with a GPU or a strong CPU. The intelligence slider (Roadmap)
+  later picks between them.
+- Same first-run screen, second checkbox: the speech model for voice memo
+  transcripts (0.2).

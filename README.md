@@ -16,14 +16,14 @@ no cloud.
 - **Notes as cards**: a list or a grid, with colours, pinned notes on top,
   labels (up to 50, several per note), archive, and a 7-day trash or instant
   **Shred**.
-- **Checklists**: nested items you drag in and out, drag to reorder, ticked
-  items drop to the bottom, "Uncheck all" for lists you reuse.
+- **Checklists**: drag to reorder, ticked items drop to the bottom, "Uncheck
+  all" for lists you reuse. Nested items come later.
 - **Lock a note with a PIN**: click the padlock at the top of the note. Use the
   shared Phosphor Notes PIN or one just for that note. Locked notes are
   encrypted on disk, not just hidden.
 - **Formatting**: headings, bold, italic, underline; undo, redo, find in note,
   version history.
-- **Reminders** as GNOME notifications, **photos** and **voice memos** in a note.
+- **Reminders** as GNOME notifications, and **photos** in a note. Voice memos come in 0.2.
 - **Later, with a local model** (your own GGUF, loaded with one button and
   ejected with another): "Help me make a list", title suggestions, voice memo
   transcripts and smarter search. Nothing is downloaded or sent anywhere.
@@ -49,9 +49,9 @@ there's no old version to replace. Reasons, one by one:
 | Version | What |
 |---|---|
 | 0.1 | Everything above except the model, Phosphor and drawing features. No network at all. |
-| 0.2 | Local model, voice memo transcripts, opt-in link previews |
+| 0.2 | Voice memos with transcripts, local model with an opt-in starter model, opt-in link previews |
 | 0.3 | Phosphor |
-| Roadmap | Drawing, text from photos, Phosphor Listen, Android |
+| Roadmap | Nested checklists, drawing, text from photos, Phosphor Listen, sharing, Android |
 
 Details: [ROADMAP.md](ROADMAP.md). Confirmed 2026-12-21 (D32).
 
