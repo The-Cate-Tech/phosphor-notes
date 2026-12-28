@@ -30,7 +30,7 @@ so they can carry over to it.
 | Lock icon | Every note has a padlock at the top. Closed padlock: the note is locked. Open, turned padlock: it isn't. One click flips it. |
 | Choosing the PIN | Turning the lock on asks which PIN to use: the **Phosphor Notes PIN** (one PIN shared by every note that uses it) or a **PIN just for this note**. |
 | The Phosphor Notes PIN | Offered at first start (skippable) and changeable in Settings. Changing it re-locks every note that uses it, so the old PIN is needed once. |
-| What locking does | The note's text, checklist, attachments, voice memos and version history are encrypted on disk (D15). The card on the board shows only its colour and "Locked note". |
+| What locking does | The note's text, checklist, photos are encrypted on disk (D15). The card on the board shows only its colour and "Locked note". |
 | Forgotten PIN | The note can't be recovered, by anyone. The app says this before you lock anything. |
 | Re-locking | An unlocked note stays readable for 5 minutes, then locks again. Settings has a slider of recommended times and "Never re-lock" (until Notes quits). The file on disk stays encrypted either way (D33). |
 | PIN length | 4 digits minimum. Choosing 4 shows a short pop-up recommending 6 or more; longer PINs and passphrases are always allowed (D34). |
@@ -83,7 +83,7 @@ or Shred by default, and says plainly that Shred can't be undone.
 | Formatting: Heading 1, Heading 2, bold, italic, underline, clear formatting | 0.1 |
 | Undo and redo | 0.1 |
 | Find in note | 0.1 |
-| Version history: earlier saves of a note, restore one, or save one as HTML | 0.1 |
+| Version history: earlier saves of a note, restore one, or save one as HTML | 0.2 (D44) |
 | Link previews: a card for a pasted web link. **Off by default**, because fetching one tells that site your IP address (D23) | 0.2 |
 | "Open as a document": save a note that has grown as an `.odt` and open it in Phosphor Doc-Docs; other formats through Phosphor Convert (D24, D40) | 0.1 |
 
@@ -109,7 +109,7 @@ or Shred by default, and says plainly that Shred can't be undone.
 | Automatic categories (food, places, travel, music...) | 0.2, with a model loaded |
 | Smarter search with a model loaded: ask in plain words, get the notes that answer it | 0.2 |
 | Reminders on a note: date and time, once or repeating. They arrive as GNOME notifications with the system sound (D21) | 0.1 |
-| Also add a reminder to Phosphor Date or GNOME Calendar | 0.2 *(open question 4)* |
+| Also add a reminder to Phosphor Date | 0.1 (D43) |
 
 ## Keyboard (when not typing in a note)
 

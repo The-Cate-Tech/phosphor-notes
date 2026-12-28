@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Phosphor Notes
+GenericName=Notes
+Comment=Notes, checklists and sticky notes, as plain files on this PC
+Exec=phosphor-notes
+Icon=io.github.the_cate_tech.PhosphorNotes
+Terminal=false
+Categories=Utility;TextEditor;
+Keywords=note;notes;sticky;notepad;checklist;todo;list;reminder;memo;lock;pin;
+StartupNotify=true
+StartupWMClass=io.github.the_cate_tech.PhosphorNotes
+Actions=new;
+
+[Desktop Action new]
+Name=New Note
+Exec=phosphor-notes --new

@@ -9,23 +9,21 @@ GPL-3.0-or-later. Copyright (C) 2026 Dennis Walter Godowsky. The names "Phosphor
 - Third-party tools are called as separate programs where possible, never linked unless their licence is compatible and recorded here.
 - GPL-2.0-only tools are only ever called as separate programs.
 - Nothing proprietary is bundled or redistributed.
-- Model weights are never bundled unless their licence allows it and it's recorded here (open question 7 for the speech model). Chat models are always the user's own GGUFs.
+- Model weights are never bundled unless their licence allows it and it's recorded here . Chat models are always the user's own GGUFs.
 - Artwork (icon, note backgrounds) is original and GPL-3.0-or-later; nothing copied from other note apps (D30).
 
-## Planned dependencies (verify each before use)
+## What it uses
 
-| Part | Licence (at planning time) | Used for |
+| Part | Licence | How |
 |---|---|---|
-| GTK4, libadwaita | LGPL-2.1-or-later | Window, from the system |
-| GStreamer | LGPL-2.1-or-later | Recording and playing voice memos, from the system |
-| `age` crate | MIT or Apache-2.0 | Encrypting locked notes (D15) |
-| llama.cpp | MIT | Running the user's GGUF (0.2) |
-| whisper.cpp / Moonshine via sherpa-onnx | MIT / MIT / Apache-2.0 | Voice memo transcripts (0.2); model weight licences to be checked |
-| A Markdown parser crate | to choose: must be GPL-compatible | Reading and writing notes |
-| Inter font | OFL-1.1 | The suite font |
+| GTK 4, libadwaita | LGPL-2.1-or-later | from the system, linked dynamically |
+| `age` crate 0.11 | MIT OR Apache-2.0 | encrypts locked notes (D15); compiled in |
+| gtk4-rs, libadwaita-rs | MIT | compiled in |
+| serde, serde_json | MIT OR Apache-2.0 | settings and index; compiled in |
+| Inter | OFL-1.1 | outlines of five letters in the icon |
 
-## To verify before code
+Every crate with its version and licence: [THIRD-PARTY.md](THIRD-PARTY.md), made and checked by
+`build-aux/gen-third-party.sh`. Checked 2026-12-27: all can be combined with GPL-3.0-or-later.
 
-- [ ] Every row above checked against its current upstream licence file, with the date checked.
-- [ ] Every Rust crate added gets a row: name, licence, how it's used.
-- [ ] The speech model's weights licence, if it's bundled or downloaded.
+For 0.2, still to check: llama.cpp (MIT), whisper.cpp or Moonshine, GStreamer, and the licences of
+any model that is offered.

@@ -1,0 +1,13 @@
+# Advisories looked at and found not to affect Phosphor Notes, with the reason. Checked 2026-12-27.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0620"
+reason = "Only the AVX-512 backend of curve25519-dalek 4.1 is wrong, and that needs a nightly compiler; we build with Rocky's stable one. Notes also only does X25519, which isn't the affected operation. Goes away when age moves to curve25519-dalek 5.1."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0374"
+reason = "basic-toml is unmaintained, not vulnerable. Used only while compiling, by age's translations."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0173"
+reason = "proc-macro-error2 is unmaintained, not vulnerable. Used only while compiling, by age's translations."

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0 (2026-12-27)
+
+First release, as an RPM for Rocky, AlmaLinux and RHEL 10 and Fedora.
+
+- The board: cards in a grid or list, pinned notes, your own order, ten colors, labels, archive,
+  Trash for 7 days or Shred.
+- Checklists, headings, bold, italic, underline, undo and redo, find in a note, photos.
+- PIN locks that encrypt the note and its photos, with one PIN for all or one per note.
+- Reminders with a sound, once or repeating, optionally also in Phosphor Date.
+- Notes in their own windows, a shortcut for a new note, search with filters, documents as .odt.
+- Phosphor Modern, dark and light looks. A few commands for the terminal.
+- No network code.
+
 ## 0.0.1 (2026-12-21)
 
 - New direction (D12): an everyday notepad and sticky-note replacement, from

@@ -1,22 +1,21 @@
 # Phosphor Notes: Architecture
 
-Planned design for the new direction (D12). Nothing here is built yet; update
-this file as code lands.
+0.1.0 is built. Parts marked 0.2 and 0.3 are planned.
 
 ## Stack
 
 Rust + GTK4/libadwaita, in the Phosphor Modern look. The editor is a
 GtkTextView with formatting tags that reads and writes Markdown (D19).
-GStreamer records and plays voice memos. Encryption uses the `age` crate (D15).
+GStreamer will record and play voice memos (0.2). Encryption uses the `age` crate (D15).
 
 ## Parts
 
 - **Window** (`phosphor-notes`): the board, the note editor, Settings. Notes can
   pop out into their own small windows.
-- **Reminder service** (`phosphor-notes --background`): started through the
-  background portal; rings reminders as GNOME notifications (D21).
-- **CLI** (`phosphor-notes <command>`): plain text on the same engine, for
-  scripts and SSH. `--new`, `--selftest`, `--tool-schema` and `--version` always exist.
+- **Reminders**: the same process, kept in the background while one is waiting and
+  started with the session as `phosphor-notes --background` (D51).
+- **CLI** (`list`, `find`, `show`, `add`, `todo`): plain text on the same engine, for
+  scripts and SSH. Also `--new`, `--selftest` and `--version`; `--tool-schema` comes with the bus.
 - **Engine**: reads and writes note files, the index, versions, trash and locks.
   Everything the app knows comes from here, never from a model (D7).
 - **Model runner** (0.2, off until Load model): llama.cpp with a GGUF you pick;
@@ -53,12 +52,25 @@ checked: bottom
 - [x] Bread
 ```
 
-The exact header fields are written down before code (ROADMAP, "Before code starts").
+The exact format: [docs/FORMAT.md](docs/FORMAT.md).
+
+## Source
+
+| File | Does |
+|---|---|
+| `src/rich.rs` | formatted text to Markdown and back |
+| `src/note.rs` | one note and its file format |
+| `src/store.rs` | the folder: saving, moving, locking, photos, order |
+| `src/lock.rs` | encryption, through `age` |
+| `src/find.rs`, `src/remind.rs`, `src/date.rs`, `src/odt.rs` | search, reminder times, Phosphor Date, documents |
+| `src/selftest.rs` | `--selftest` |
+| `src/app.rs` | the running app: windows, re-locking, notifications |
+| `src/board.rs`, `src/editor.rs`, `src/dialogs.rs`, `src/theme.rs` | what you see |
 
 ## Locks
 
-- Locking encrypts the note, its attachments and its versions with age's
-  passphrase mode (scrypt), keyed by the Phosphor Notes PIN or the note's own PIN.
+- Locking encrypts the note with age's passphrase mode (scrypt), with the Phosphor
+  Notes PIN or the note's own PIN, and its photos with a key kept inside it (D47).
 - While a locked note is open, its text is in memory only. It re-locks after
   5 minutes by default, or the time chosen in Settings, or when Notes quits (D33).
 - Locked notes never reach search, previews, the model or the bus.
@@ -83,6 +95,6 @@ with Undo.
 
 - Doc-Docs: "Open as a document" (D24)
 - Files: the shared fuzzy matcher; exported notes shown there
-- Date: optional reminder copies (open question 4)
+- Date: optional reminder copies (D43)
 - Rewind: backs up `~/Documents`, so notes and locks come along
 - Phosphor: bus tools (0.3)

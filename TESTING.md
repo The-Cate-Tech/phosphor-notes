@@ -1,21 +1,29 @@
-# Phosphor Notes: Test plan
+# Phosphor Notes: Testing
 
-Planned. Fill in the real checklist as features land.
+## Automatic
 
-## Every release
+`cargo test` and `phosphor-notes --selftest`. They cover the file format (400,000 random
+formatted lines saved and read back), file names, search, order, Trash, conflicts, reminder times,
+and that nothing readable of a locked note or its photos is left anywhere in the folder.
+CI runs the self-test with the network removed.
 
-1. Clean containers: Rocky 10.3 (reference), Fedora (current), Debian stable, Arch.
-2. `phosphor-notes --selftest` passes in each, including under `unshare -rn`.
-3. Each package installs and launches: RPM, .deb, Arch, AppImage, Flatpak, tarball build.
-4. On Petra for real: the release's features from [docs/FEATURES.md](docs/FEATURES.md), item by item, with results written here.
+## By hand, before a release
 
-## Must-pass checks
+On a Rocky 10 desktop with GNOME. Done for 0.1.0 on 2026-12-27, in a GNOME 49 session on Rocky 10.3
+in a container, with real mouse and key events:
 
-- **Files:** every note opens in a plain text editor; deleting `.phosphor-notes/` loses only board order and is rebuilt.
-- **Locks:** a locked note's file contains no readable text, title or attachment; `age -d` with the PIN opens it; a wrong PIN never shows anything; changing the shared PIN re-locks every note that uses it.
-- **Locked notes stay out** of search, previews, the model and the bus.
-- **Trash:** a note in Trash is removed after 7 days; Shred removes it at once; restoring from Trash brings back labels, colour and attachments.
-- **Reminders** ring with the window closed, through the background service, with the system sound.
-- **Offline:** 0.1 never opens a network connection; in 0.2 only link previews do, and only when on.
-- **Model:** with no model loaded, no AI button is shown and nothing runs; Eject stops all model use; nothing a model drafts changes a note without approval.
-- **Fence (0.3):** Phosphor can create and add, never delete, overwrite or read locked notes.
+- [x] First start offers a PIN; C, L, J, K, F, E, / and Delete work on the board
+- [x] Type a list fast: Enter makes the next item, Backspace joins, Alt+arrows move, undo undoes each
+- [x] List to text and back; ticked items drop to the bottom
+- [x] Drag a card to another place; the order is still there after a restart
+- [x] Lock with the shared PIN and with an own PIN; a 4-digit PIN brings the advice for 6
+- [x] A wrong PIN opens nothing; an unlocked note locks itself after the time set, keeping what was typed
+- [x] Change the shared PIN: another age program opens every note with the new one, none with the old
+- [x] A reminder rings with the window closed, with its buttons
+- [x] A reminder arrives in Phosphor Date 0.2.0's editor
+- [x] Open as a document: LibreOffice shows text, formatting and photo
+- [x] Own window, light look, Trash
+
+Not yet done: on Dennis's own PC with a real sound device (is the reminder's sound heard?),
+the Super+Alt+N shortcut, adding photos with the file dialog, dragging list items, a 4K screen,
+Fedora.

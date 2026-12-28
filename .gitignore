@@ -1,5 +1,3 @@
-/target/
-__pycache__/
-*.AppImage
-/dist/
-/build/
+/target
+/dist
+/vendor

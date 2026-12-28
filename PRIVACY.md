@@ -12,6 +12,10 @@
   folder and `~/.config/phosphor-notes/` and everything the app stored is gone.
 - **AI:** off until you press Load model. The model runs on this PC. It never
   sees locked notes. Its output is labelled and only inserted when you approve.
+- **Phosphor Date:** only when you switch it on for a reminder, its title and time go to
+  Phosphor Date on this PC (D43).
+- **Checking for updates:** only when you press the button; your package manager asks the
+  Phosphor repository.
 - **Phosphor:** the bus is off by default. With it on, Phosphor can create and
   add, never delete or read locked notes.
 
@@ -32,6 +36,11 @@ A short PIN can still be guessed by someone who copies the file and has time,
 because a 4-digit PIN has only 10,000 options. For notes that must survive a
 stolen laptop: use a long PIN or a passphrase, and keep full-disk encryption on.
 Forget the PIN and the note is gone: there is no reset and no back door.
+
+Still readable about a locked note: its color, whether it's pinned, its reminder's time and
+its dates (D48). "Open as a document" makes an ordinary, unlocked document, and says so first.
+Before a note was locked it was an ordinary file; Notes overwrites and deletes that file, with
+the same limit on SSDs as Shred below.
 
 ## Shred (D18)
 

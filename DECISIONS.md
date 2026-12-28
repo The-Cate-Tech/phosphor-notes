@@ -312,3 +312,81 @@ Dennis):
   later picks between them.
 - Same first-run screen, second checkbox: the speech model for voice memo
   transcripts (0.2).
+
+## Answers before building (Dennis, 2026-12-27)
+
+### D43. Reminders can also go to Phosphor Date
+
+Answers open question 2. Every reminder rings from Notes itself (D21). A switch in
+the reminder dialog also offers it to Phosphor Date, over Date's own bus
+(`propose_event`): Date opens its editor filled in, and Dennis saves it there.
+Only the title and time are sent. Not offered for locked notes, because Date
+would show the title. Needs Date's switch Settings → Phosphor → Allow suggestions.
+
+### D44. Version history moves to 0.2
+
+Answers open question 3 and changes D20's timing. Undo inside an open note stays in 0.1.
+
+### D45. No PIN for the whole app
+
+Answers open question 4. It would only hide the window: notes that aren't
+locked are plain files anyone at the PC can open. Locking single notes protects them.
+
+## Made while building 0.1.0 (2026-12-27)
+
+### D46. Ten note colors of its own
+
+The suite's guide says not to invent colors in an app. A palette of note colors
+can't be made from Mic's tokens, so Notes defines ten, each with a dark and a
+light version. Everything else uses the tokens.
+
+### D47. Photos in a locked note have their own key
+
+PINs are slow to check on purpose. With ten photos that would be ten seconds, so the
+encrypted note carries a random age key and its photos are encrypted to that.
+Anyone with the PIN can still open them with `age` alone (docs/FORMAT.md).
+
+### D48. What stays readable about a locked note
+
+Its color, whether it's pinned, its reminder's time and when it was created and
+changed are in the index, because the board shows them and reminders must ring
+without the PIN. Title, labels, text and photos are not. A locked note's
+reminder says only "Locked note".
+
+### D49. A failed lock says so in a window
+
+Someone who believes a note is locked must not find out later that it isn't, so
+that message is never just a passing one.
+
+### D50. Both copies are kept
+
+When a note was changed by a sync or another program while it was open here,
+Notes keeps the other one beside it as "TITLE (other copy)".
+
+### D51. One process
+
+The board, every open note and the reminders are one program, so two windows
+can't overwrite each other. While a reminder is waiting it stays in the
+background and starts with the session (`~/.config/autostart`); with none
+waiting it does neither. The background portal of D21 isn't needed outside Flatpak.
+
+### D52. Lists are plain text in 0.1
+
+Bold and the like work in text, not in list items.
+
+### D53. The search is its own
+
+Files' matcher ranks file names. Notes searches whole texts, where every word
+has to be found, so it has a small matcher with the same tolerance for typos.
+
+### D54. 0.1.0 ships as an RPM in the Phosphor repository
+
+Suite rule of 2026-12-23, repeated by Dennis on 2026-12-27: every build that
+isn't for Android goes there, with its icon showing in GNOME Software. The other
+formats of D5 come after.
+
+### D55. Checking for updates
+
+Only when asked, in Settings: it runs `dnf check-update` on the Phosphor
+repository. dnf uses the network then; Notes has no network code.
+

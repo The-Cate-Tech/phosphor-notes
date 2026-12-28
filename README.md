@@ -1,66 +1,66 @@
 # Phosphor Notes
 
-A notepad and sticky-note replacement for Linux: notes as cards on a board,
-checklists, colours, labels, reminders, voice memos and PIN-locked notes. Every
-note is a file in `~/Documents/Phosphor Notes/`. Zero telemetry, no account,
-no cloud.
+A notepad and sticky notes for Linux: notes and checklists as cards on a board, colors, labels,
+photos, reminders, and PIN locks that really encrypt. Every note is a plain file in
+`~/Documents/Phosphor Notes/`. No account, no cloud, no telemetry.
 
-> **Status: planning, new direction.** No code yet. On 2026-12-21 the plan
-> changed from a Markdown editor over a folder to an everyday notepad for
-> everyone (see [What changed](#what-changed)). Building starts after the open
-> questions are answered. Part of the
-> [Phosphor suite](https://github.com/The-Cate-Tech/phosphor-suite) by Cate-Tech.
+![The board](docs/screenshots/board.png)
 
-## What it will do
+Part of the [Phosphor suite](https://github.com/The-Cate-Tech/phosphor-suite) by Cate-Tech, made
+for Rocky Linux and RHEL 10 first.
 
-- **Notes as cards**: a list or a grid, with colours, pinned notes on top,
-  labels (up to 50, several per note), archive, and a 7-day trash or instant
-  **Shred**.
-- **Checklists**: drag to reorder, ticked items drop to the bottom, "Uncheck
-  all" for lists you reuse. Nested items come later.
-- **Lock a note with a PIN**: click the padlock at the top of the note. Use the
-  shared Phosphor Notes PIN or one just for that note. Locked notes are
-  encrypted on disk, not just hidden.
-- **Formatting**: headings, bold, italic, underline; undo, redo, find in note,
-  version history.
-- **Reminders** as GNOME notifications, and **photos** in a note. Voice memos come in 0.2.
-- **Later, with a local model** (your own GGUF, loaded with one button and
-  ejected with another): "Help me make a list", title suggestions, voice memo
-  transcripts and smarter search. Nothing is downloaded or sent anywhere.
-- **Later, with Phosphor**: make and update notes from Phosphor's chat.
+## Install
 
-The full list, with what comes when: [docs/FEATURES.md](docs/FEATURES.md).
+Rocky, AlmaLinux or RHEL 10, and Fedora. Once per computer, add the Phosphor repository:
 
-## What changed
+```
+sudo dnf install https://the-cate-tech.github.io/phosphor-packages/phosphor-repo.rpm
+```
 
-The first plan (2026-12-19, kept in [docs/HANDOFF.md](docs/HANDOFF.md)) was a
-Markdown editor for people who like plain files. Dennis's mission for Notes is
-broader: a replacement for the notepads and sticky notes people actually use,
-that anyone can pick up, with privacy built in. The good parts of the first plan
-stay: notes are still plain files you own, readable without the app, and the
-model features are still local only. What's new: the board, checklists, colours,
-PIN locks, reminders, voice and photos, and a "Load model" button so Notes
-doesn't need Phosphor running. No release was ever made from the old plan, so
-there's no old version to replace. Reasons, one by one:
-[DECISIONS.md](DECISIONS.md), D12 onward.
+Then find **Phosphor Notes** in GNOME Software, or:
 
-## Releases
+```
+sudo dnf install phosphor-notes
+```
 
-| Version | What |
-|---|---|
-| 0.1 | Everything above except the model, Phosphor and drawing features. No network at all. |
-| 0.2 | Voice memos with transcripts, local model with an opt-in starter model, opt-in link previews |
-| 0.3 | Phosphor |
-| Roadmap | Nested checklists, drawing, text from photos, Phosphor Listen, sharing, Android |
+Updates come with your other updates.
 
-Details: [ROADMAP.md](ROADMAP.md). Confirmed 2026-12-21 (D32).
+## What it does
+
+- **Board:** a grid or a list, pinned notes on top, your own order by dragging, ten colors, up to
+  50 labels, archive, and a 7-day Trash or instant **Shred**.
+- **Checklists:** tick, drag to move, ticked items drop to the bottom, "Untick all" for lists you
+  reuse. Any note turns into a list and back.
+- **Locks:** press the padlock on a note. Use one Phosphor Notes PIN, or one just for that note.
+  The text and photos are encrypted with [age](https://age-encryption.org), and the note locks
+  itself again after 5 minutes, or the time you choose. **A forgotten PIN can't be reset.**
+- **Reminders:** once or repeating, with a sound, also with the window closed. If you like, also in
+  Phosphor Date.
+- **Sticky notes:** open any note in its own small window.
+- **Search** that forgives typing mistakes, with filters.
+- **Open as a document:** an `.odt` for Phosphor Doc-Docs or LibreOffice.
+- **In the terminal:** `phosphor-notes --help`.
+
+What comes when: [docs/FEATURES.md](docs/FEATURES.md) and [ROADMAP.md](ROADMAP.md). Next is 0.2: version
+history, voice memos, and help from a local model you load yourself.
+
+## Build it
+
+Rust 1.92, GTK 4.14 and libadwaita 1.5 or newer.
+
+```
+sudo dnf install rust cargo gcc make gtk4-devel libadwaita-devel
+make
+make install PREFIX=~/.local
+```
+
+A copy built this way hides the RPM's and never updates; `make uninstall PREFIX=~/.local` removes it.
 
 ## How it fits the suite
 
 Group: **Everyday utilities**.
 
 - **Phosphor Doc-Docs**: "Open as a document" when a note grows up
-- **Phosphor Files**: the shared typo-tolerant search; where exported notes show up
 - **Phosphor Date**: reminders, optionally
 - **Rewind**: backs up `~/Documents`, so notes come along
 - **Phosphor**: create and update notes from chat (0.3)
@@ -75,10 +75,9 @@ RHEL/Rocky 10+ first.
 |---|---|
 | Notes (one file each) | `~/Documents/Phosphor Notes/` |
 | Archive, Trash | `~/Documents/Phosphor Notes/Archive/`, `.../Trash/` |
-| Photos and voice memos | `~/Documents/Phosphor Notes/attachments/` |
-| Board order, search cache, version history | `~/Documents/Phosphor Notes/.phosphor-notes/` |
+| Photos | `~/Documents/Phosphor Notes/attachments/` |
+| Board order | `~/Documents/Phosphor Notes/.phosphor-notes/` |
 | Settings | `~/.config/phosphor-notes/` |
-| Phosphor bus socket (off by default) | `$XDG_RUNTIME_DIR/phosphor-notes.sock` (mode 0600) |
 
 ## Identity
 
@@ -86,14 +85,15 @@ RHEL/Rocky 10+ first.
 - Command: `phosphor-notes`
 - App ID: `io.github.the_cate_tech.PhosphorNotes`
 - Repo: `The-Cate-Tech/phosphor-notes`
-- Icon: a black spiral notepad with white rings and a tick box, "Notes" in green ([docs/ICON.md](docs/ICON.md))
+- Icon: a black spiral notepad with light rings and a tick box, "Notes" in green ([docs/ICON.md](docs/ICON.md))
 
 ## Docs
 
 | File | What's in it |
 |---|---|
 | [docs/FEATURES.md](docs/FEATURES.md) | Every feature, and which release it's in |
-| [ROADMAP.md](ROADMAP.md) | Releases, and what must happen before code |
+| [ROADMAP.md](ROADMAP.md) | Releases |
+| [docs/FORMAT.md](docs/FORMAT.md) | The note file, and opening a locked one without Notes |
 | [DECISIONS.md](DECISIONS.md) | Every decision, numbered, with the reason |
 | [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) | What Dennis still needs to decide |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Stack, parts, file format, how models and Phosphor connect |

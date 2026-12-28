@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.the_cate_tech.PhosphorNotes</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Phosphor Notes</name>
+  <summary>Write notes, lists and stickies</summary>
+  <developer id="io.github.the_cate_tech">
+    <name>Dennis Godowsky (Cate-Tech)</name>
+  </developer>
+  <description>
+    <p>
+      A notepad and sticky notes for everyday things: groceries, ideas, phone numbers,
+      the recipe you want to keep. Notes are cards on a board, and every note is a plain
+      file in your Documents folder. No account, no cloud, nothing leaves your PC.
+    </p>
+    <ul>
+      <li>Notes and checklists, with photos, colors and labels</li>
+      <li>Lock a note with a PIN: its text and photos are really encrypted, not just hidden</li>
+      <li>Reminders, once or repeating, with a sound, also when the window is closed</li>
+      <li>Pop a note out into its own small window, like a sticky note</li>
+      <li>Search that forgives typing mistakes</li>
+      <li>Trash for 7 days, or Shred at once</li>
+      <li>Turn a long note into a document for Phosphor Doc-Docs or LibreOffice</li>
+    </ul>
+    <p>
+      Notes are ordinary Markdown files, so they open in any text editor, and whatever
+      already backs up your Documents folder backs up your notes too.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.the_cate_tech.PhosphorNotes.desktop</launchable>
+  <url type="homepage">https://github.com/The-Cate-Tech/phosphor-notes</url>
+  <url type="bugtracker">https://github.com/The-Cate-Tech/phosphor-notes/issues</url>
+  <url type="vcs-browser">https://github.com/The-Cate-Tech/phosphor-notes</url>
+  <content_rating type="oars-1.1"/>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Notes and checklists as cards on a board</caption>
+      <image type="source" width="1060" height="740">https://raw.githubusercontent.com/The-Cate-Tech/phosphor-notes/main/docs/screenshots/board.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A checklist with ticked items out of the way</caption>
+      <image type="source" width="1060" height="740">https://raw.githubusercontent.com/The-Cate-Tech/phosphor-notes/main/docs/screenshots/list.png</image>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#8ff0b5</color>
+    <color type="primary" scheme_preference="dark">#17613c</color>
+  </branding>
+  <releases>
+    <release version="0.1.0" date="2026-12-27">
+      <description>
+        <p>First release: the board, checklists, photos, labels, colors, PIN locks, reminders, search, Trash and Shred, and notes in their own windows.</p>
+      </description>
+    </release>
+  </releases>
+</component>
