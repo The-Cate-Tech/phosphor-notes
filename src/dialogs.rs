@@ -721,7 +721,10 @@ pub fn settings(app: &Shared) {
     let a = app.clone();
     b.connect_clicked(move |b| {
         if ready.get() {
-            return start(&a, &["gnome-software", "--mode=updates"]);
+            if !open_software() {
+                a.say("To install it, run in a terminal: sudo dnf upgrade phosphor-notes");
+            }
+            return;
         }
         b.set_sensitive(false);
         r2.set_subtitle("Looking…");
@@ -746,6 +749,52 @@ pub fn settings(app: &Shared) {
     d.present(app.front().as_ref());
 }
 
+/// The suite's rule for update checks (SOFTWARE-MANAGERS.md in The-Cate-Tech/phosphor-packages).
+/// PackageKit is the service behind GNOME Software and KDE Discover: it holds the repository's
+/// key, so an ordinary account gets a real answer from it. `pkcon -p get-updates` exits with 5
+/// when nothing is waiting and lists "Kind  name-version-release.arch (repository)" otherwise.
+/// `None`: it couldn't be asked, so dnf gets the question.
+fn read_packagekit(pkg: &str, code: Option<i32>, out: &str) -> Option<Option<String>> {
+    match code {
+        Some(5) => Some(None),
+        Some(0) => Some(out.split_whitespace().find_map(|t| {
+            let v = t.strip_prefix(pkg)?.strip_prefix('-')?;
+            if !v.starts_with(|c: char| c.is_ascii_digit()) {
+                return None;
+            }
+            let v = v.rsplit(':').next().unwrap_or(v);
+            Some(v.split('-').next().unwrap_or(v).to_string())
+        })),
+        _ => None,
+    }
+}
+
+fn packagekit_update(pkg: &str) -> Option<Option<String>> {
+    let o = std::process::Command::new("pkcon")
+        .args(["-p", "get-updates"])
+        .env("LC_ALL", "C")
+        .stdin(std::process::Stdio::null())
+        .output()
+        .ok()?;
+    read_packagekit(pkg, o.status.code(), &String::from_utf8_lossy(&o.stdout))
+}
+
+/// dnf run by an ordinary account skips a signed repository whose key isn't in that account's
+/// cache, and still exits with 0. That must never read as "the newest".
+fn dnf_skipped(err: &str) -> bool {
+    err.contains("GPG") || err.contains("Ignoring repositories")
+}
+
+/// The software manager's updates page: Discover on KDE, GNOME Software elsewhere, whichever
+/// of the two is installed.
+fn open_software() -> bool {
+    let gnome: (&str, &[&str]) = ("gnome-software", &["--mode=updates"]);
+    let kde: (&str, &[&str]) = ("plasma-discover", &["--mode", "update"]);
+    let on_kde = std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.to_uppercase().contains("KDE"));
+    let order = if on_kde { [kde, gnome] } else { [gnome, kde] };
+    order.iter().any(|(app, args)| std::process::Command::new(app).args(*args).spawn().is_ok())
+}
+
 /// The suite's rule: the button agrees with GNOME Software because both ask the Phosphor
 /// repository. It installs nothing and needs no password.
 fn check_updates() -> Result<Option<String>, String> {
@@ -753,10 +802,16 @@ fn check_updates() -> Result<Option<String>, String> {
     if !mine {
         return Err("This copy wasn't installed from the Phosphor repository".into());
     }
-    let run = |more: &[&str]| std::process::Command::new("dnf").args(["-q", "--assumeno", "check-update", "--refresh"]).args(more).arg("phosphor-notes").output();
+    if let Some(answer) = packagekit_update("phosphor-notes") {
+        return Ok(answer);
+    }
+    let run = |more: &[&str]| std::process::Command::new("dnf").args(["-q", "--assumeno", "check-update", "--refresh"]).env("LC_ALL", "C").args(more).arg("phosphor-notes").output();
     let mut o = run(&["--disablerepo=*", "--enablerepo=phosphor"]).map_err(|e| format!("dnf didn't start: {e}"))?;
     if !matches!(o.status.code(), Some(0 | 100)) {
         o = run(&[]).map_err(|e| format!("dnf didn't start: {e}"))?;
+    }
+    if dnf_skipped(&String::from_utf8_lossy(&o.stderr)) {
+        return Err("couldn\u{2019}t check from this account. Your software app shows any update".into());
     }
     match o.status.code() {
         Some(0) => Ok(None),
@@ -831,4 +886,29 @@ pub fn about(app: &Shared) {
         .build();
     d.add_acknowledgement_section(Some("Built with"), &["GTK and libadwaita (LGPL)", "age, for locked notes (MIT or Apache-2.0)", "gtk-rs and serde (MIT or Apache-2.0)"]);
     d.present(app.front().as_ref());
+}
+
+#[cfg(test)]
+mod update_check_tests {
+    use super::{dnf_skipped, read_packagekit};
+
+    #[test]
+    fn packagekits_answers_are_understood() {
+        let pk = |code, out| read_packagekit("phosphor-notes", code, out);
+        assert_eq!(pk(Some(5), "There are no updates available at this time.\n"), Some(None));
+        assert_eq!(pk(Some(0), "Results:\nAvailable    phosphor-notes-0.9.1-1.el10.x86_64 (phosphor)\n"), Some(Some("0.9.1".into())));
+        assert_eq!(pk(Some(0), "Available phosphor-notes-1:0.9.2-3.el10.x86_64 (phosphor)"), Some(Some("0.9.2".into())));
+        // Other packages' updates, and one that only starts with our name, aren't ours.
+        assert_eq!(pk(Some(0), "Security bash-5.2-1.el10.x86_64 (baseos)\nAvailable phosphor-notes-extras-1.0-1.noarch (x)\n"), Some(None));
+        // PackageKit not running: dnf gets the question.
+        assert_eq!(pk(Some(7), ""), None);
+        assert_eq!(pk(None, ""), None);
+    }
+
+    #[test]
+    fn a_repository_dnf_skipped_is_never_the_newest() {
+        assert!(dnf_skipped("Importing GPG key 0xA53D7305:\n From : /etc/pki/rpm-gpg/RPM-GPG-KEY-phosphor\n"));
+        assert!(dnf_skipped("Ignoring repositories: phosphor"));
+        assert!(!dnf_skipped(""));
+    }
 }
