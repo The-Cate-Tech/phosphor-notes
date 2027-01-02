@@ -7,6 +7,7 @@ mod board;
 mod dialogs;
 mod editor;
 mod theme;
+mod update_check;
 
 use adw::prelude::*;
 use gtk::{gio, glib};
@@ -84,8 +85,16 @@ fn terminal(args: &[String]) -> Result<(), String> {
     match args[0].as_str() {
         "list" => s.sorted(Place::Board, "own").into_iter().for_each(line),
         "find" => {
-            let f = Filter { text: rest.join(" "), ..Default::default() };
-            let mut hits: Vec<_> = s.notes.iter().filter(|e| e.place != Place::Trash).filter_map(|e| f.score(e).map(|n| (n, e))).collect();
+            let f = Filter {
+                text: rest.join(" "),
+                ..Default::default()
+            };
+            let mut hits: Vec<_> = s
+                .notes
+                .iter()
+                .filter(|e| e.place != Place::Trash)
+                .filter_map(|e| f.score(e).map(|n| (n, e)))
+                .collect();
             hits.sort_by_key(|h| h.0);
             if hits.is_empty() {
                 return Err("nothing found (locked notes aren't searched)".into());
@@ -94,12 +103,22 @@ fn terminal(args: &[String]) -> Result<(), String> {
         }
         "show" => {
             let want = rest.join(" ").to_lowercase();
-            let e = s.notes.iter().find(|e| e.place != Place::Trash && e.note.is_some() && e.heading().to_lowercase() == want).ok_or("no unlocked note with that title")?;
+            let e = s
+                .notes
+                .iter()
+                .find(|e| {
+                    e.place != Place::Trash
+                        && e.note.is_some()
+                        && e.heading().to_lowercase() == want
+                })
+                .ok_or("no unlocked note with that title")?;
             let n = e.note.as_ref().unwrap();
             for b in &n.blocks {
                 match b {
                     Block::Text(t) => println!("{}", phosphor_notes::rich::plain(t)),
-                    Block::List(l) => l.iter().for_each(|i| println!("[{}] {}", if i.done { 'x' } else { ' ' }, i.text)),
+                    Block::List(l) => l
+                        .iter()
+                        .for_each(|i| println!("[{}] {}", if i.done { 'x' } else { ' ' }, i.text)),
                 }
             }
         }
@@ -113,14 +132,33 @@ fn terminal(args: &[String]) -> Result<(), String> {
                     line
                 })
                 .collect();
-            println!("{}", s.create(Note { blocks: vec![Block::Text(phosphor_notes::rich::write(&lines))], ..Note::new() })?);
+            println!(
+                "{}",
+                s.create(Note {
+                    blocks: vec![Block::Text(phosphor_notes::rich::write(&lines))],
+                    ..Note::new()
+                })?
+            );
         }
         _ => {
-            let items: Vec<Item> = rest[1..].iter().map(|t| Item { text: t.replace('\n', " "), done: false }).collect();
+            let items: Vec<Item> = rest[1..]
+                .iter()
+                .map(|t| Item {
+                    text: t.replace('\n', " "),
+                    done: false,
+                })
+                .collect();
             if items.is_empty() {
                 return Err("todo needs a title and at least one item".into());
             }
-            println!("{}", s.create(Note { title: rest[0].clone(), blocks: vec![Block::List(items)], ..Note::new() })?);
+            println!(
+                "{}",
+                s.create(Note {
+                    title: rest[0].clone(),
+                    blocks: vec![Block::List(items)],
+                    ..Note::new()
+                })?
+            );
         }
     }
     Ok(())
@@ -130,13 +168,18 @@ fn window() -> ExitCode {
     // Window class = app ID, so the window, launcher and icon match.
     glib::set_prgname(Some(APP_ID));
     glib::set_application_name("Phosphor Notes");
-    let gapp = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
+    let gapp = adw::Application::builder()
+        .application_id(APP_ID)
+        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
+        .build();
     let state: Rc<RefCell<Option<app::Shared>>> = Rc::default();
     let s = state.clone();
     gapp.connect_startup(move |g| {
-        let schema = gio::SettingsSchemaSource::default().and_then(|s| s.lookup("org.gnome.desktop.interface", true));
+        let schema = gio::SettingsSchemaSource::default()
+            .and_then(|s| s.lookup("org.gnome.desktop.interface", true));
         if schema.is_some_and(|s| s.has_key("clock-format")) {
-            let twelve = gio::Settings::new("org.gnome.desktop.interface").string("clock-format") == "12h";
+            let twelve =
+                gio::Settings::new("org.gnome.desktop.interface").string("clock-format") == "12h";
             remind::TWELVE.store(twelve, std::sync::atomic::Ordering::Relaxed);
         }
         gtk::Window::set_default_icon_name(APP_ID);
@@ -147,12 +190,27 @@ fn window() -> ExitCode {
     });
     let s = state.clone();
     gapp.connect_command_line(move |g, c| {
-        let args: Vec<String> = c.arguments().iter().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
+        let args: Vec<String> = c
+            .arguments()
+            .iter()
+            .skip(1)
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
         let Some(a) = s.borrow().clone() else {
             // The notes folder can't be used: say so where it's seen.
-            let w = adw::ApplicationWindow::builder().application(g).default_width(460).default_height(320).build();
+            let w = adw::ApplicationWindow::builder()
+                .application(g)
+                .default_width(460)
+                .default_height(320)
+                .build();
             let why = Store::open(&default_dir()).err().unwrap_or_default();
-            w.set_content(Some(&adw::StatusPage::builder().icon_name("dialog-warning-symbolic").title("Notes can't use its folder").description(glib::markup_escape_text(&why)).build()));
+            w.set_content(Some(
+                &adw::StatusPage::builder()
+                    .icon_name("dialog-warning-symbolic")
+                    .title("Notes can't use its folder")
+                    .description(glib::markup_escape_text(&why))
+                    .build(),
+            ));
             w.present();
             return glib::ExitCode::FAILURE;
         };

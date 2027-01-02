@@ -56,7 +56,10 @@ pub fn write(n: &Note, photos: &[(String, Vec<u8>, i32, i32)]) -> Vec<u8> {
     styles.push_str("<style:style style:name=\"Pic\" style:family=\"graphic\"><style:graphic-properties text:anchor-type=\"paragraph\"/></style:style>");
     let mut body = String::new();
     if !n.title.is_empty() {
-        body.push_str(&format!("<text:p text:style-name=\"Title\">{}</text:p>", xml(&n.title)));
+        body.push_str(&format!(
+            "<text:p text:style-name=\"Title\">{}</text:p>",
+            xml(&n.title)
+        ));
     }
     for b in &n.blocks {
         match b {
@@ -65,9 +68,17 @@ pub fn write(n: &Note, photos: &[(String, Vec<u8>, i32, i32)]) -> Vec<u8> {
                     let runs: String = l
                         .runs
                         .iter()
-                        .map(|(s, st)| match u8::from(st.bold) | u8::from(st.italic) << 1 | u8::from(st.under) << 2 {
-                            0 => xml(s),
-                            k => format!("<text:span text:style-name=\"T{k}\">{}</text:span>", xml(s)),
+                        .map(|(s, st)| {
+                            match u8::from(st.bold)
+                                | u8::from(st.italic) << 1
+                                | u8::from(st.under) << 2
+                            {
+                                0 => xml(s),
+                                k => format!(
+                                    "<text:span text:style-name=\"T{k}\">{}</text:span>",
+                                    xml(s)
+                                ),
+                            }
                         })
                         .collect();
                     body.push_str(&match l.heading {
@@ -96,24 +107,42 @@ pub fn write(n: &Note, photos: &[(String, Vec<u8>, i32, i32)]) -> Vec<u8> {
     let ns = "xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" office:version=\"1.3\"";
     let head = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
     let content = format!("{head}<office:document-content {ns}><office:automatic-styles>{styles}</office:automatic-styles><office:body><office:text>{body}</office:text></office:body></office:document-content>");
-    let para = |name: &str, shown: &str, size: u8| format!("<style:style style:name=\"{name}\" style:display-name=\"{shown}\" style:family=\"paragraph\" style:parent-style-name=\"Standard\" style:next-style-name=\"Standard\"><style:paragraph-properties fo:margin-top=\"0.3cm\" fo:margin-bottom=\"0.2cm\"/><style:text-properties fo:font-size=\"{size}pt\" fo:font-weight=\"bold\"/></style:style>");
+    let para = |name: &str, shown: &str, size: u8| {
+        format!("<style:style style:name=\"{name}\" style:display-name=\"{shown}\" style:family=\"paragraph\" style:parent-style-name=\"Standard\" style:next-style-name=\"Standard\"><style:paragraph-properties fo:margin-top=\"0.3cm\" fo:margin-bottom=\"0.2cm\"/><style:text-properties fo:font-size=\"{size}pt\" fo:font-weight=\"bold\"/></style:style>")
+    };
     let styles = format!(
         "{head}<office:document-styles {ns}><office:styles><style:style style:name=\"Standard\" style:family=\"paragraph\"/>{}{}{}</office:styles></office:document-styles>",
         para("Title", "Title", 22),
         para("Heading_20_1", "Heading 1", 17),
         para("Heading_20_2", "Heading 2", 14)
     );
-    let entry = |path: &str, kind: &str| format!("<manifest:file-entry manifest:full-path=\"{path}\" manifest:media-type=\"{kind}\"/>");
+    let entry = |path: &str, kind: &str| {
+        format!(
+            "<manifest:file-entry manifest:full-path=\"{path}\" manifest:media-type=\"{kind}\"/>"
+        )
+    };
     let kind = "application/vnd.oasis.opendocument.text";
     let mut manifest = format!("{head}<manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.3\">{}{}{}", entry("/", kind), entry("content.xml", "text/xml"), entry("styles.xml", "text/xml"));
     for (name, ..) in photos {
         let ext = name.rsplit('.').next().unwrap_or("");
-        manifest.push_str(&entry(&format!("Pictures/{name}"), &format!("image/{}", if ext == "jpg" { "jpeg" } else { ext })));
+        manifest.push_str(&entry(
+            &format!("Pictures/{name}"),
+            &format!("image/{}", if ext == "jpg" { "jpeg" } else { ext }),
+        ));
     }
     manifest.push_str("</manifest:manifest>");
     // "mimetype" has to be the first file, stored, for the document to be recognised.
-    let mut files: Vec<(String, &[u8])> = vec![("mimetype".into(), kind.as_bytes()), ("content.xml".into(), content.as_bytes()), ("styles.xml".into(), styles.as_bytes()), ("META-INF/manifest.xml".into(), manifest.as_bytes())];
-    files.extend(photos.iter().map(|(n, b, ..)| (format!("Pictures/{n}"), b.as_slice())));
+    let mut files: Vec<(String, &[u8])> = vec![
+        ("mimetype".into(), kind.as_bytes()),
+        ("content.xml".into(), content.as_bytes()),
+        ("styles.xml".into(), styles.as_bytes()),
+        ("META-INF/manifest.xml".into(), manifest.as_bytes()),
+    ];
+    files.extend(
+        photos
+            .iter()
+            .map(|(n, b, ..)| (format!("Pictures/{n}"), b.as_slice())),
+    );
     zip(&files)
 }
 

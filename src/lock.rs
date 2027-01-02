@@ -45,7 +45,10 @@ pub fn open(data: &[u8], pin: &Secret) -> Result<Option<Vec<u8>>, String> {
 
 /// A key for a note's photos, kept inside the encrypted note. PINs are slow; this isn't.
 pub fn new_key() -> String {
-    age::x25519::Identity::generate().to_string().expose_secret().to_string()
+    age::x25519::Identity::generate()
+        .to_string()
+        .expose_secret()
+        .to_string()
 }
 
 pub fn seal_photo(data: &[u8], key: &str) -> Result<Vec<u8>, String> {
@@ -68,14 +71,20 @@ fn wrap(data: &[u8], to: &dyn age::Recipient) -> Result<Vec<u8>, String> {
 }
 
 fn unwrap(data: &[u8], id: &dyn age::Identity) -> Result<Option<Vec<u8>>, String> {
-    let d = age::Decryptor::new(data).map_err(|_| "This file is damaged, or isn't a locked note.".to_string())?;
+    let d = age::Decryptor::new(data)
+        .map_err(|_| "This file is damaged, or isn't a locked note.".to_string())?;
     let mut r = match d.decrypt(std::iter::once(id)) {
         Ok(r) => r,
-        Err(age::DecryptError::NoMatchingKeys | age::DecryptError::DecryptionFailed | age::DecryptError::KeyDecryptionFailed) => return Ok(None),
+        Err(
+            age::DecryptError::NoMatchingKeys
+            | age::DecryptError::DecryptionFailed
+            | age::DecryptError::KeyDecryptionFailed,
+        ) => return Ok(None),
         Err(e) => return Err(e.to_string()),
     };
     let mut out = vec![];
-    r.read_to_end(&mut out).map_err(|_| "This file is damaged: part of it is missing or was changed.".to_string())?;
+    r.read_to_end(&mut out)
+        .map_err(|_| "This file is damaged: part of it is missing or was changed.".to_string())?;
     Ok(Some(out))
 }
 
@@ -88,11 +97,17 @@ mod tests {
         WORK.store(4, Ordering::Relaxed);
         let s = seal(b"the safe is behind the clock", &secret("4821")).unwrap();
         assert!(!s.windows(4).any(|w| w == b"safe"));
-        assert_eq!(open(&s, &secret("4821")).unwrap().unwrap(), b"the safe is behind the clock");
+        assert_eq!(
+            open(&s, &secret("4821")).unwrap().unwrap(),
+            b"the safe is behind the clock"
+        );
         assert_eq!(open(&s, &secret("4822")), Ok(None));
         let mut bad = s.clone();
         *bad.last_mut().unwrap() ^= 1;
-        assert!(open(&bad, &secret("4821")).is_err(), "a changed file must not open");
+        assert!(
+            open(&bad, &secret("4821")).is_err(),
+            "a changed file must not open"
+        );
         assert!(open(b"hello", &secret("4821")).is_err());
     }
 

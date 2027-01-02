@@ -37,7 +37,11 @@ fn leaked(dir: &Path, what: &str) -> bool {
     fs::read_dir(dir).into_iter().flatten().flatten().any(|f| {
         let p = f.path();
         f.file_name().to_string_lossy().contains(what)
-            || if p.is_dir() { leaked(&p, what) } else { fs::read(&p).is_ok_and(|d| d.windows(what.len()).any(|w| w == what.as_bytes())) }
+            || if p.is_dir() {
+                leaked(&p, what)
+            } else {
+                fs::read(&p).is_ok_and(|d| d.windows(what.len()).any(|w| w == what.as_bytes()))
+            }
     })
 }
 
@@ -45,34 +49,83 @@ pub fn all(dir: &Path) -> Result<usize, String> {
     let mut n = 0;
     let mut check = |ok: bool, what: &str| {
         n += 1;
-        if ok { Ok(()) } else { Err(what.to_string()) }
+        if ok {
+            Ok(())
+        } else {
+            Err(what.to_string())
+        }
     };
     let mut s = Store::open(dir)?;
 
     // Writing, naming and finding
     let mut a = Note::new_list();
     a.title = "Grocery: list/1".into();
-    a.blocks = vec![Block::List(vec![Item { text: "Oat milk".into(), done: false }, Item { text: "Eggs".into(), done: true }])];
+    a.blocks = vec![Block::List(vec![
+        Item {
+            text: "Oat milk".into(),
+            done: false,
+        },
+        Item {
+            text: "Eggs".into(),
+            done: true,
+        },
+    ])];
     a.labels = vec!["Home".into()];
     let a = s.create(a)?;
     check(a == "Grocery list 1.md", "a title becomes a safe file name")?;
     let text = fs::read_to_string(dir.join(&a)).map_err(|e| e.to_string())?;
-    check(text.contains("- [ ] Oat milk\n- [x] Eggs"), "a list is ordinary Markdown")?;
-    let twin = s.create(Note { title: "Grocery: list/1".into(), ..Note::new() })?;
-    check(twin == "Grocery list 1 (2).md", "two notes with one title get two files")?;
+    check(
+        text.contains("- [ ] Oat milk\n- [x] Eggs"),
+        "a list is ordinary Markdown",
+    )?;
+    let twin = s.create(Note {
+        title: "Grocery: list/1".into(),
+        ..Note::new()
+    })?;
+    check(
+        twin == "Grocery list 1 (2).md",
+        "two notes with one title get two files",
+    )?;
     let hits = |s: &Store, f: Filter| s.notes.iter().filter(|e| f.score(e).is_some()).count();
-    check(hits(&s, Filter { text: "oat mlik".into(), ..Default::default() }) == 1, "search forgives a typo")?;
-    check(hits(&s, Filter { lists: true, ..Default::default() }) == 1, "the list filter")?;
+    check(
+        hits(
+            &s,
+            Filter {
+                text: "oat mlik".into(),
+                ..Default::default()
+            },
+        ) == 1,
+        "search forgives a typo",
+    )?;
+    check(
+        hits(
+            &s,
+            Filter {
+                lists: true,
+                ..Default::default()
+            },
+        ) == 1,
+        "the list filter",
+    )?;
     let mut n2 = s.get(&twin).unwrap().note.clone().unwrap();
     n2.title = "Car".into();
     let twin = s.save(&twin, n2)?;
-    check(twin == "Car.md" && !dir.join("Grocery list 1 (2).md").exists(), "the file follows the title")?;
+    check(
+        twin == "Car.md" && !dir.join("Grocery list 1 (2).md").exists(),
+        "the file follows the title",
+    )?;
 
     // Your own order, archive, trash
     fs::write(dir.join("Copied in.md"), "by hand\n").map_err(|e| e.to_string())?;
     s.reload(&[]);
-    let top = s.create(Note { title: "Newest".into(), ..Note::new() })?;
-    check(s.sorted(Place::Board, "own")[0].file == top, "a new note goes on top")?;
+    let top = s.create(Note {
+        title: "Newest".into(),
+        ..Note::new()
+    })?;
+    check(
+        s.sorted(Place::Board, "own")[0].file == top,
+        "a new note goes on top",
+    )?;
     s.shred(&top)?;
     s.shred("Copied in.md")?;
     s.move_before(&a, Some(&twin));
@@ -81,8 +134,16 @@ pub fn all(dir: &Path) -> Result<usize, String> {
     check(dir.join("Archive/Car.md").exists(), "archive is a folder")?;
     s.put(&twin, Place::Trash)?;
     check(s.empty_old_trash() == 0, "Trash keeps a note at first")?;
-    s.notes.iter_mut().find(|e| e.file == twin).unwrap().meta.trashed = "2020-01-01T00:00:00".into();
-    check(s.empty_old_trash() == 1 && !dir.join("Trash/Car.md").exists(), "Trash empties after 7 days")?;
+    s.notes
+        .iter_mut()
+        .find(|e| e.file == twin)
+        .unwrap()
+        .meta
+        .trashed = "2020-01-01T00:00:00".into();
+    check(
+        s.empty_old_trash() == 1 && !dir.join("Trash/Car.md").exists(),
+        "Trash empties after 7 days",
+    )?;
 
     // A change made by another program while the note was open here
     let path = dir.join(&a);
@@ -90,13 +151,25 @@ pub fn all(dir: &Path) -> Result<usize, String> {
     let mine = s.get(&a).unwrap().note.clone().unwrap();
     s.save(&a, mine)?;
     s.reload(&[]);
-    check(s.notes.iter().any(|e| e.note.as_ref().is_some_and(|n| n.plain().contains("changed elsewhere"))), "both versions are kept")?;
+    check(
+        s.notes.iter().any(|e| {
+            e.note
+                .as_ref()
+                .is_some_and(|n| n.plain().contains("changed elsewhere"))
+        }),
+        "both versions are kept",
+    )?;
 
     // Locking, with a photo
     let png = dir.join("in.png");
     let pixel: &[u8] = b"\x89PNG\r\n\x1a\nSECRETPIXELS";
     fs::write(&png, pixel).map_err(|e| e.to_string())?;
-    let v = s.create(Note { title: "Safe".into(), color: "blue".into(), blocks: vec![Block::Text("behind the clock".into())], ..Note::new() })?;
+    let v = s.create(Note {
+        title: "Safe".into(),
+        color: "blue".into(),
+        blocks: vec![Block::Text("behind the clock".into())],
+        ..Note::new()
+    })?;
     let mut note = s.get(&v).unwrap().note.clone().unwrap();
     note.photos.push(s.add_photo(&v, &png)?);
     let v = s.save(&v, note)?;
@@ -110,35 +183,84 @@ pub fn all(dir: &Path) -> Result<usize, String> {
         check(!leaked(dir, w), "nothing readable is left of a locked note")?;
     }
     let e = s.get(&v).unwrap();
-    check(e.note.is_none() && e.color() == "blue", "a locked card shows only its color")?;
-    check(hits(&s, Filter { text: "clock".into(), ..Default::default() }) == 0, "search skips locked notes")?;
+    check(
+        e.note.is_none() && e.color() == "blue",
+        "a locked card shows only its color",
+    )?;
+    check(
+        hits(
+            &s,
+            Filter {
+                text: "clock".into(),
+                ..Default::default()
+            },
+        ) == 0,
+        "search skips locked notes",
+    )?;
     let mut s = Store::open(dir)?;
-    let data = fs::read(s.path(s.get(&v).ok_or("the locked note is gone")?)).map_err(|e| e.to_string())?;
-    check(lock::open(&data, &secret("482914"))?.is_none(), "a wrong PIN opens nothing")?;
+    let data =
+        fs::read(s.path(s.get(&v).ok_or("the locked note is gone")?)).map_err(|e| e.to_string())?;
+    check(
+        lock::open(&data, &secret("482914"))?.is_none(),
+        "a wrong PIN opens nothing",
+    )?;
     let open = lock::open(&data, &pin)?.ok_or("the right PIN didn't open it")?;
     s.unlocked(&v, &open, pin.clone())?;
     let e = s.get(&v).unwrap().clone();
     let photo = e.note.as_ref().unwrap().photos[0].clone();
-    check(s.photo(&e, &photo)? == pixel, "the photo opens with the note")?;
+    check(
+        s.photo(&e, &photo)? == pixel,
+        "the photo opens with the note",
+    )?;
     let v = s.remove_lock(&v)?;
-    check(v == "Safe.md" && fs::read(s.attachment(&photo)).is_ok_and(|d| d == pixel), "taking the lock off brings it all back")?;
+    check(
+        v == "Safe.md" && fs::read(s.attachment(&photo)).is_ok_and(|d| d == pixel),
+        "taking the lock off brings it all back",
+    )?;
     s.shred(&v)?;
-    check(!leaked(dir, "behind") && !leaked(dir, "SECRETPIXELS"), "Shred takes the photo too")?;
+    check(
+        !leaked(dir, "behind") && !leaked(dir, "SECRETPIXELS"),
+        "Shred takes the photo too",
+    )?;
 
     // Reminders
-    let soon = DateTime::now_local().and_then(|d| d.add_minutes(-1)).and_then(|d| d.format("%FT%H:%M")).map_err(|e| e.to_string())?;
-    s.create(Note { title: "Call Ron".into(), reminder: Reminder::read(&soon), ..Note::new() })?;
+    let soon = DateTime::now_local()
+        .and_then(|d| d.add_minutes(-1))
+        .and_then(|d| d.format("%FT%H:%M"))
+        .map_err(|e| e.to_string())?;
+    s.create(Note {
+        title: "Call Ron".into(),
+        reminder: Reminder::read(&soon),
+        ..Note::new()
+    })?;
     let now = DateTime::now_local().map_err(|e| e.to_string())?;
     check(s.ring(&now).len() == 1, "a due reminder rings")?;
-    check(s.ring(&now).is_empty() && Store::open(dir)?.ring(&now).is_empty(), "and only once")?;
+    check(
+        s.ring(&now).is_empty() && Store::open(dir)?.ring(&now).is_empty(),
+        "and only once",
+    )?;
 
     // The index is only a convenience
     fs::remove_file(dir.join(".phosphor-notes/index.json")).map_err(|e| e.to_string())?;
     let count = s.notes.len();
-    check(Store::open(dir)?.notes.len() == count, "deleting the index loses no note")?;
+    check(
+        Store::open(dir)?.notes.len() == count,
+        "deleting the index loses no note",
+    )?;
 
-    let doc = odt::write(&Note { title: "A & B".into(), ..Note::new() }, &[]);
-    check(doc.starts_with(b"PK\x03\x04") && doc[30..38] == *b"mimetype" && doc.windows(9).any(|w| w == b"A &amp; B"), "the document")?;
+    let doc = odt::write(
+        &Note {
+            title: "A & B".into(),
+            ..Note::new()
+        },
+        &[],
+    );
+    check(
+        doc.starts_with(b"PK\x03\x04")
+            && doc[30..38] == *b"mimetype"
+            && doc.windows(9).any(|w| w == b"A &amp; B"),
+        "the document",
+    )?;
     Ok(n)
 }
 

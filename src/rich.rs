@@ -41,7 +41,11 @@ pub fn write(lines: &[Line]) -> String {
 
 /// The text without any formatting marks: for previews and search.
 pub fn plain(text: &str) -> String {
-    parse(text).iter().map(Line::plain).collect::<Vec<_>>().join("\n")
+    parse(text)
+        .iter()
+        .map(Line::plain)
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn starts(c: &[char], i: usize, what: &str) -> bool {
@@ -109,7 +113,10 @@ fn parse_line(raw: &str) -> Line {
         r => (0, r),
     };
     let c: Vec<char> = rest.chars().collect();
-    let mut line = Line { heading, runs: vec![] };
+    let mut line = Line {
+        heading,
+        runs: vec![],
+    };
     let mut st = Style::default();
     let mut italic_mark = "";
     let mut i = 0;
@@ -139,7 +146,10 @@ fn parse_line(raw: &str) -> Line {
                     hit = true;
                     break;
                 }
-            } else if starts(&c, i, open) && can_open(&c, i, open) && closes(&c, i + open.len(), close) {
+            } else if starts(&c, i, open)
+                && can_open(&c, i, open)
+                && closes(&c, i + open.len(), close)
+            {
                 st.italic = true;
                 italic_mark = close;
                 i += open.len();
@@ -169,7 +179,11 @@ fn parse_line(raw: &str) -> Line {
 fn write_line(line: &Line) -> String {
     // One style per character; spaces at the edge of a run lose bold and italic,
     // because Markdown doesn't allow "** like this**".
-    let mut c: Vec<(char, Style)> = line.runs.iter().flat_map(|(s, st)| s.chars().map(move |ch| (ch, *st))).collect();
+    let mut c: Vec<(char, Style)> = line
+        .runs
+        .iter()
+        .flat_map(|(s, st)| s.chars().map(move |ch| (ch, *st)))
+        .collect();
     for pass in 0..2 {
         let on = |s: &Style| if pass == 0 { s.bold } else { s.italic };
         let mut i = 0;
@@ -184,7 +198,13 @@ fn write_line(line: &Line) -> String {
             while j < c.len() && on(&c[j].1) && same(&c[i].1, &c[j].1) {
                 j += 1;
             }
-            let off = |x: &mut (char, Style)| if pass == 0 { x.1.bold = false } else { x.1.italic = false };
+            let off = |x: &mut (char, Style)| {
+                if pass == 0 {
+                    x.1.bold = false
+                } else {
+                    x.1.italic = false
+                }
+            };
             let (mut a, mut b) = (i, j);
             while a < b && c[a].0.is_whitespace() {
                 off(&mut c[a]);
@@ -233,7 +253,10 @@ fn write_line(line: &Line) -> String {
                     end += 1;
                 }
                 let edge = |k: Option<&char>| k.is_none() || k.is_some_and(|k| k.is_whitespace());
-                let simple = edge(before(&chars, i)) && edge(chars.get(end)) && !chars[i..end].contains(&'_') && !chars[i..end].contains(&'*');
+                let simple = edge(before(&chars, i))
+                    && edge(chars.get(end))
+                    && !chars[i..end].contains(&'_')
+                    && !chars[i..end].contains(&'*');
                 italic = if simple { "_" } else { "<i>" };
                 out.push_str(italic);
             }
@@ -246,15 +269,25 @@ fn write_line(line: &Line) -> String {
             '*' => {
                 let left = (0..i).rev().find(|k| chars[*k] != '*');
                 let right = (i..chars.len()).find(|k| chars[*k] != '*');
-                let alone = c[left.unwrap_or(0)..right.map_or(c.len(), |k| k + 1)].iter().all(|x| x.1 == Style::default());
+                let alone = c[left.unwrap_or(0)..right.map_or(c.len(), |k| k + 1)]
+                    .iter()
+                    .all(|x| x.1 == Style::default());
                 !(alone && loose(left.map(|k| &chars[k])) && loose(right.map(|k| &chars[k])))
             }
             '_' => !(wordy(prev) && wordy(next) && c[i - 1].1 == c[i].1 && c[i + 1].1 == c[i].1),
-            '<' => ["<u>", "</u>", "<i>", "</i>"].iter().any(|t| starts(&chars, i, t)),
+            '<' => ["<u>", "</u>", "<i>", "</i>"]
+                .iter()
+                .any(|t| starts(&chars, i, t)),
             '\\' => escapes(next) || next.is_none() || c.get(i + 1).is_some_and(|n| n.1 != c[i].1),
             // A line that would otherwise read as a heading, a list item, a picture or the file's header.
-            '#' => i == 0 && line.heading == 0 && (starts(&chars, 0, "# ") || starts(&chars, 0, "## ")),
-            '-' => i == 0 && line.heading == 0 && (starts(&chars, 0, "- [") || starts(&chars, 0, "---")),
+            '#' => {
+                i == 0 && line.heading == 0 && (starts(&chars, 0, "# ") || starts(&chars, 0, "## "))
+            }
+            '-' => {
+                i == 0
+                    && line.heading == 0
+                    && (starts(&chars, 0, "- [") || starts(&chars, 0, "---"))
+            }
             '!' => i == 0 && line.heading == 0 && starts(&chars, 0, "!["),
             _ => false,
         };
@@ -271,7 +304,10 @@ mod tests {
     use super::*;
 
     fn joined(l: &Line) -> Vec<(char, Style)> {
-        l.runs.iter().flat_map(|(s, st)| s.chars().map(move |c| (c, *st))).collect()
+        l.runs
+            .iter()
+            .flat_map(|(s, st)| s.chars().map(move |c| (c, *st)))
+            .collect()
     }
 
     #[test]
@@ -287,7 +323,17 @@ mod tests {
 
     #[test]
     fn leaves_other_text_alone() {
-        for s in ["2 * 3 = 6", "snake_case_name", "C:\\Users\\me", "a < b", "[link](https://x.y)", "`code`", "#nospace", "5 ** 2", "100% \\o/"] {
+        for s in [
+            "2 * 3 = 6",
+            "snake_case_name",
+            "C:\\Users\\me",
+            "a < b",
+            "[link](https://x.y)",
+            "`code`",
+            "#nospace",
+            "5 ** 2",
+            "100% \\o/",
+        ] {
             assert_eq!(parse(s)[0].plain(), s);
             assert_eq!(write(&parse(s)), s, "{s} was rewritten");
         }
@@ -299,15 +345,24 @@ mod tests {
         let letters: Vec<char> = "ab *_<\\#-!ui/> [x]é".chars().collect();
         let mut seed = 7u64;
         let mut roll = move |n: usize| {
-            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             (seed >> 33) as usize % n
         };
         for _ in 0..400_000 {
-            let mut l = Line { heading: [0, 0, 0, 1, 2][roll(5)], runs: vec![] };
+            let mut l = Line {
+                heading: [0, 0, 0, 1, 2][roll(5)],
+                runs: vec![],
+            };
             let mut st = Style::default();
             for _ in 0..roll(12) {
                 if roll(3) == 0 {
-                    st = Style { bold: roll(2) == 0, italic: roll(2) == 0, under: roll(2) == 0 };
+                    st = Style {
+                        bold: roll(2) == 0,
+                        italic: roll(2) == 0,
+                        under: roll(2) == 0,
+                    };
                 }
                 l.push(letters[roll(letters.len())], st);
             }

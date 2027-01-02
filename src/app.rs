@@ -40,7 +40,10 @@ pub struct App {
 }
 
 /// Slow work (encryption, big files) off the window's thread, the result back on it.
-pub fn work<T: Send + 'static>(job: impl FnOnce() -> T + Send + 'static, done: impl FnOnce(T) + 'static) {
+pub fn work<T: Send + 'static>(
+    job: impl FnOnce() -> T + Send + 'static,
+    done: impl FnOnce(T) + 'static,
+) {
     glib::spawn_future_local(async move {
         if let Ok(v) = gio::spawn_blocking(job).await {
             done(v);
@@ -140,18 +143,28 @@ impl App {
 
     /// The window a dialog belongs on.
     pub fn front(&self) -> Option<gtk::Window> {
-        self.gapp.active_window().or_else(|| self.board.borrow().as_ref().map(|b| b.win.clone().upcast()))
+        self.gapp
+            .active_window()
+            .or_else(|| self.board.borrow().as_ref().map(|b| b.win.clone().upcast()))
     }
 
     // ---- the folder ----------------------------------------------------------------
 
     fn watch_folder(self: &Rc<Self>) {
         let dir = gio::File::for_path(&self.store.borrow().dir);
-        let Ok(m) = dir.monitor_directory(gio::FileMonitorFlags::WATCH_MOVES, gio::Cancellable::NONE) else { return };
+        let Ok(m) =
+            dir.monitor_directory(gio::FileMonitorFlags::WATCH_MOVES, gio::Cancellable::NONE)
+        else {
+            return;
+        };
         let weak = Rc::downgrade(self);
         m.connect_changed(move |_, f, _, _| {
-            let hidden = f.basename().is_some_and(|n| n.to_string_lossy().starts_with('.'));
-            let Some(a) = weak.upgrade().filter(|a| !hidden && !a.stale.replace(true)) else { return };
+            let hidden = f
+                .basename()
+                .is_some_and(|n| n.to_string_lossy().starts_with('.'));
+            let Some(a) = weak.upgrade().filter(|a| !hidden && !a.stale.replace(true)) else {
+                return;
+            };
             // One look for a burst of changes.
             glib::timeout_add_local_once(Duration::from_millis(600), move || {
                 a.stale.set(false);
@@ -251,10 +264,22 @@ impl App {
         self.write(file, note, false, done)
     }
 
-    pub fn write(self: &Rc<Self>, file: &str, note: Note, draft: bool, done: impl FnOnce(bool) + 'static) {
-        let Some(e) = self.entry(file) else { return done(false) };
+    pub fn write(
+        self: &Rc<Self>,
+        file: &str,
+        note: Note,
+        draft: bool,
+        done: impl FnOnce(bool) + 'static,
+    ) {
+        let Some(e) = self.entry(file) else {
+            return done(false);
+        };
         if !e.locked {
-            let r = if draft { self.store.borrow_mut().save_draft(file, note) } else { self.store.borrow_mut().save(file, note) };
+            let r = if draft {
+                self.store.borrow_mut().save_draft(file, note)
+            } else {
+                self.store.borrow_mut().save(file, note)
+            };
             let r = self.ok(r);
             if let Some(new) = &r {
                 self.renamed(file, new);
@@ -262,13 +287,16 @@ impl App {
             }
             return done(r.is_some());
         }
-        let Some(secret) = e.secret else { return done(false) };
+        let Some(secret) = e.secret else {
+            return done(false);
+        };
         let (text, s) = (note.write(), secret.clone());
         let (a, f, guard) = (self.clone(), file.to_string(), self.gapp.hold());
         work(
             move || lock::seal(text.as_bytes(), &s),
             move |r| {
-                let r = r.and_then(|sealed| a.store.borrow_mut().save_sealed(&f, note, secret, &sealed));
+                let r = r
+                    .and_then(|sealed| a.store.borrow_mut().save_sealed(&f, note, secret, &sealed));
                 let good = a.ok(r).is_some();
                 a.refresh();
                 done(good);
@@ -284,14 +312,24 @@ impl App {
         let m = self.settings.borrow().relock_minutes;
         let mut r = self.relock.borrow_mut();
         if m > 0 && self.store.borrow().get(file).is_some_and(|e| e.locked) {
-            r.insert(file.into(), Instant::now() + Duration::from_secs(m as u64 * 60));
+            r.insert(
+                file.into(),
+                Instant::now() + Duration::from_secs(m as u64 * 60),
+            );
         } else {
             r.remove(file);
         }
     }
 
     pub fn relock_changed(&self) {
-        let open: Vec<String> = self.store.borrow().notes.iter().filter(|e| e.locked && e.note.is_some()).map(|e| e.file.clone()).collect();
+        let open: Vec<String> = self
+            .store
+            .borrow()
+            .notes
+            .iter()
+            .filter(|e| e.locked && e.note.is_some())
+            .map(|e| e.file.clone())
+            .collect();
         open.iter().for_each(|f| self.touch(f));
     }
 
@@ -324,12 +362,22 @@ impl App {
         let a = self.clone();
         let go = move |f: &str| {
             let f = f.to_string();
-            let Some(note) = a.store.borrow().to_lock(&f).map_err(|e| a.not_locked(&e)).ok() else { return };
+            let Some(note) = a
+                .store
+                .borrow()
+                .to_lock(&f)
+                .map_err(|e| a.not_locked(&e))
+                .ok()
+            else {
+                return;
+            };
             let (text, s) = (note.write(), secret.clone());
             work(
                 move || lock::seal(text.as_bytes(), &s),
                 move |r| {
-                    let r = r.and_then(|sealed| a.store.borrow_mut().lock(&f, note, secret, &sealed, shared));
+                    let r = r.and_then(|sealed| {
+                        a.store.borrow_mut().lock(&f, note, secret, &sealed, shared)
+                    });
                     match r {
                         Ok(new) => {
                             a.store.borrow_mut().relock(&new);
@@ -350,7 +398,12 @@ impl App {
 
     /// Someone who believes a note is locked must not find out later that it isn't.
     fn not_locked(&self, why: &str) {
-        let d = adw::AlertDialog::new(Some("The note is NOT locked"), Some(&format!("{why}\n\nIt is still an ordinary, readable note. Try again.")));
+        let d = adw::AlertDialog::new(
+            Some("The note is NOT locked"),
+            Some(&format!(
+                "{why}\n\nIt is still an ordinary, readable note. Try again."
+            )),
+        );
         d.add_response("ok", "OK");
         d.present(self.front().as_ref());
     }
@@ -390,7 +443,9 @@ impl App {
                 return;
             }
             a.refresh();
-            let (Some(from), Some(b)) = (from, a.board.borrow().clone()) else { return };
+            let (Some(from), Some(b)) = (from, a.board.borrow().clone()) else {
+                return;
+            };
             let t = adw::Toast::new(match place {
                 Place::Board => "Back on the board",
                 Place::Archive => "Archived",
@@ -417,13 +472,27 @@ impl App {
 
     fn tick(self: &Rc<Self>) {
         let t = Instant::now();
-        let over: Vec<String> = self.relock.borrow().iter().filter(|(_, at)| **at <= t).map(|(f, _)| f.clone()).collect();
+        let over: Vec<String> = self
+            .relock
+            .borrow()
+            .iter()
+            .filter(|(_, at)| **at <= t)
+            .map(|(f, _)| f.clone())
+            .collect();
         over.iter().for_each(|f| self.relock_now(f));
         if let Ok(n) = glib::DateTime::now_local() {
             let due = self.store.borrow_mut().ring(&n);
             for (file, title, when) in due {
                 let late = n.difference(&when).as_minutes() >= 2;
-                self.notify(&file, &title, &if late { format!("Missed: {}", remind::say(&when)) } else { remind::say(&when) });
+                self.notify(
+                    &file,
+                    &title,
+                    &if late {
+                        format!("Missed: {}", remind::say(&when))
+                    } else {
+                        remind::say(&when)
+                    },
+                );
             }
         }
         let mut again = vec![];
@@ -445,7 +514,9 @@ impl App {
     /// A GNOME notification with the system's alarm sound. Straight to the
     /// desktop's notification service, because GTK's own have no sound.
     fn notify(self: &Rc<Self>, file: &str, title: &str, body: &str) {
-        let Some(bus) = self.gapp.dbus_connection() else { return };
+        let Some(bus) = self.gapp.dbus_connection() else {
+            return;
+        };
         let hints = glib::VariantDict::new(None);
         hints.insert("desktop-entry", APP_ID);
         hints.insert("sound-name", "alarm-clock-elapsed");
@@ -493,21 +564,40 @@ impl App {
     }
 
     fn listen_for_buttons(self: &Rc<Self>) {
-        let Some(bus) = self.gapp.dbus_connection() else { return };
+        let Some(bus) = self.gapp.dbus_connection() else {
+            return;
+        };
         let weak = Rc::downgrade(self);
         // Kept for the life of the app.
-        let sub = bus.subscribe_to_signal(Some("org.freedesktop.Notifications"), Some("org.freedesktop.Notifications"), Some("ActionInvoked"), Some("/org/freedesktop/Notifications"), None, gio::DBusSignalFlags::NONE, move |s| {
-            let (Some(a), Some((id, button))) = (weak.upgrade(), s.parameters.get::<(u32, String)>()) else { return };
-            let Some(f) = a.rung.borrow_mut().remove(&id) else { return };
-            match button.as_str() {
-                "snooze" => a.snoozed.borrow_mut().push((Instant::now() + Duration::from_secs(600), f)),
-                "default" => {
-                    a.show_board();
-                    a.open(&f, false);
+        let sub = bus.subscribe_to_signal(
+            Some("org.freedesktop.Notifications"),
+            Some("org.freedesktop.Notifications"),
+            Some("ActionInvoked"),
+            Some("/org/freedesktop/Notifications"),
+            None,
+            gio::DBusSignalFlags::NONE,
+            move |s| {
+                let (Some(a), Some((id, button))) =
+                    (weak.upgrade(), s.parameters.get::<(u32, String)>())
+                else {
+                    return;
+                };
+                let Some(f) = a.rung.borrow_mut().remove(&id) else {
+                    return;
+                };
+                match button.as_str() {
+                    "snooze" => a
+                        .snoozed
+                        .borrow_mut()
+                        .push((Instant::now() + Duration::from_secs(600), f)),
+                    "default" => {
+                        a.show_board();
+                        a.open(&f, false);
+                    }
+                    _ => {}
                 }
-                _ => {}
-            }
-        });
+            },
+        );
         std::mem::forget(sub);
     }
 
@@ -523,7 +613,10 @@ impl App {
         }
         let file = glib::user_config_dir().join(format!("autostart/{APP_ID}.desktop"));
         if need && !file.exists() {
-            let exe = std::env::var_os("APPIMAGE").map(PathBuf::from).or_else(|| std::env::current_exe().ok()).unwrap_or_else(|| "phosphor-notes".into());
+            let exe = std::env::var_os("APPIMAGE")
+                .map(PathBuf::from)
+                .or_else(|| std::env::current_exe().ok())
+                .unwrap_or_else(|| "phosphor-notes".into());
             let _ = file.parent().map(std::fs::create_dir_all);
             let text = format!("[Desktop Entry]\nType=Application\nName=Phosphor Notes reminders\nExec=\"{}\" --background\nIcon={APP_ID}\nX-GNOME-Autostart-enabled=true\nNoDisplay=true\n", exe.display());
             if let Err(e) = store::write_file(&file, text.as_bytes()) {
@@ -544,7 +637,8 @@ impl App {
             let Some(en) = self.entry(&f) else { continue };
             let r = match (en.locked, en.secret) {
                 (false, _) => self.store.borrow_mut().save(&f, n).map(|_| ()),
-                (true, Some(s)) => lock::seal(n.write().as_bytes(), &s).and_then(|b| self.store.borrow_mut().save_sealed(&f, n, s, &b)),
+                (true, Some(s)) => lock::seal(n.write().as_bytes(), &s)
+                    .and_then(|b| self.store.borrow_mut().save_sealed(&f, n, s, &b)),
                 _ => Ok(()),
             };
             if let Err(e) = r {
@@ -569,9 +663,16 @@ impl App {
         work(
             move || pixels(&data, width),
             move |r| {
-                let Some((bytes, w, h, stride, alpha)) = r else { return };
-                let format = if alpha { gdk::MemoryFormat::R8g8b8a8 } else { gdk::MemoryFormat::R8g8b8 };
-                let t: gdk::Texture = gdk::MemoryTexture::new(w, h, format, &bytes, stride).upcast();
+                let Some((bytes, w, h, stride, alpha)) = r else {
+                    return;
+                };
+                let format = if alpha {
+                    gdk::MemoryFormat::R8g8b8a8
+                } else {
+                    gdk::MemoryFormat::R8g8b8
+                };
+                let t: gdk::Texture =
+                    gdk::MemoryTexture::new(w, h, format, &bytes, stride).upcast();
                 if let Some(p) = to.upgrade() {
                     p.set_paintable(Some(&t));
                 }
@@ -591,6 +692,20 @@ pub fn pixels(data: &[u8], width: i32) -> Option<(glib::Bytes, i32, i32, usize, 
     let p = l.pixbuf()?;
     let p = p.apply_embedded_orientation().unwrap_or(p);
     let (w, h) = (p.width(), p.height());
-    let p = if width > 0 && w > width { p.scale_simple(width, (h as i64 * width as i64 / w as i64).max(1) as i32, InterpType::Bilinear)? } else { p };
-    Some((p.read_pixel_bytes(), p.width(), p.height(), p.rowstride() as usize, p.has_alpha()))
+    let p = if width > 0 && w > width {
+        p.scale_simple(
+            width,
+            (h as i64 * width as i64 / w as i64).max(1) as i32,
+            InterpType::Bilinear,
+        )?
+    } else {
+        p
+    };
+    Some((
+        p.read_pixel_bytes(),
+        p.width(),
+        p.height(),
+        p.rowstride() as usize,
+        p.has_alpha(),
+    ))
 }

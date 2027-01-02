@@ -21,8 +21,13 @@ pub enum Answer {
 }
 
 fn sockets() -> Vec<PathBuf> {
-    let Some(run) = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from) else { return vec![] };
-    vec![run.join("phosphor-date.sock"), run.join("app/io.github.the_cate_tech.PhosphorDate/phosphor-date.sock")]
+    let Some(run) = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from) else {
+        return vec![];
+    };
+    vec![
+        run.join("phosphor-date.sock"),
+        run.join("app/io.github.the_cate_tech.PhosphorDate/phosphor-date.sock"),
+    ]
 }
 
 pub fn available() -> bool {
@@ -31,7 +36,11 @@ pub fn available() -> bool {
 
 pub fn request(title: &str, r: &Reminder) -> Value {
     let (date, time) = r.at.split_once('T').unwrap_or((&r.at, ""));
-    let repeat = if r.repeat == Repeat::Once { "none" } else { r.repeat.id() };
+    let repeat = if r.repeat == Repeat::Once {
+        "none"
+    } else {
+        r.repeat.id()
+    };
     json!({"id": 1, "tool": "propose_event", "args": {
         "title": title, "date": date, "time": time, "repeat": repeat, "alarm_minutes": 0,
         "source": "Phosphor Notes", "reason": "a reminder on a note"}})
@@ -39,7 +48,9 @@ pub fn request(title: &str, r: &Reminder) -> Value {
 
 /// Waits until the person answers in Date, so call it off the window's thread.
 pub fn propose(title: &str, r: &Reminder) -> Answer {
-    let Some(mut s) = sockets().iter().find_map(|p| UnixStream::connect(p).ok()) else { return Answer::NoAnswer };
+    let Some(mut s) = sockets().iter().find_map(|p| UnixStream::connect(p).ok()) else {
+        return Answer::NoAnswer;
+    };
     let _ = s.set_read_timeout(Some(Duration::from_secs(1800)));
     if writeln!(s, "{}", request(title, r)).is_err() {
         return Answer::NoAnswer;

@@ -79,7 +79,10 @@ fn add_tags(b: &gtk::TextBuffer) {
     b.create_tag(Some("b"), &[("weight", &700i32)]);
     b.create_tag(Some("i"), &[("style", &gtk::pango::Style::Italic)]);
     b.create_tag(Some("u"), &[("underline", &gtk::pango::Underline::Single)]);
-    b.create_tag(Some("find"), &[("background", &"#f2b25c"), ("foreground", &"#111318")]);
+    b.create_tag(
+        Some("find"),
+        &[("background", &"#f2b25c"), ("foreground", &"#111318")],
+    );
 }
 
 fn put_text(b: &gtk::TextBuffer, text: &str) {
@@ -94,7 +97,12 @@ fn put_text(b: &gtk::TextBuffer, text: &str) {
                 2 => tags.push("h2"),
                 _ => {}
             }
-            tags.extend([(st.bold, "b"), (st.italic, "i"), (st.under, "u")].iter().filter(|t| t.0).map(|t| t.1));
+            tags.extend(
+                [(st.bold, "b"), (st.italic, "i"), (st.under, "u")]
+                    .iter()
+                    .filter(|t| t.0)
+                    .map(|t| t.1),
+            );
             b.insert_with_tags_by_name(&mut end, s, &tags);
         }
         if i + 1 < lines.len() {
@@ -109,7 +117,11 @@ fn tag(b: &gtk::TextBuffer, name: &str) -> gtk::TextTag {
 
 fn style_at(b: &gtk::TextBuffer, it: &gtk::TextIter) -> Style {
     let on = |n| it.has_tag(&tag(b, n));
-    Style { bold: on("b"), italic: on("i"), under: on("u") }
+    Style {
+        bold: on("b"),
+        italic: on("i"),
+        under: on("u"),
+    }
 }
 
 fn get_text(b: &gtk::TextBuffer) -> String {
@@ -125,7 +137,13 @@ fn get_text(b: &gtk::TextBuffer) -> String {
             first = true;
         } else {
             if first {
-                line.heading = if it.has_tag(&h1) { 1 } else if it.has_tag(&h2) { 2 } else { 0 };
+                line.heading = if it.has_tag(&h1) {
+                    1
+                } else if it.has_tag(&h2) {
+                    2
+                } else {
+                    0
+                };
                 first = false;
             }
             line.push(c, style_at(b, &it));
@@ -137,10 +155,14 @@ fn get_text(b: &gtk::TextBuffer) -> String {
 }
 
 fn plain_view() -> gtk::TextView {
-    let v = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).accepts_tab(false).hexpand(true).build();
+    let v = gtk::TextView::builder()
+        .wrap_mode(gtk::WrapMode::WordChar)
+        .accepts_tab(false)
+        .hexpand(true)
+        .build();
     v.buffer().set_enable_undo(false); // ours covers the whole note
-    // GTK measures a text view with the width it had last, and a new one had none: its text
-    // counts as empty, or as one letter per line. Measure again as soon as the width is known.
+                                       // GTK measures a text view with the width it had last, and a new one had none: its text
+                                       // counts as empty, or as one letter per line. Measure again as soon as the width is known.
     v.connect_map(|v| {
         let seen = Cell::new((0, 0));
         v.add_tick_callback(move |v, _| {
@@ -152,7 +174,11 @@ fn plain_view() -> gtk::TextView {
                 v.queue_resize();
             }
             seen.set((w, frames + 1));
-            if frames > 8 { glib::ControlFlow::Break } else { glib::ControlFlow::Continue }
+            if frames > 8 {
+                glib::ControlFlow::Break
+            } else {
+                glib::ControlFlow::Continue
+            }
         });
     });
     v
@@ -170,21 +196,38 @@ impl Editor {
         let head = adw::HeaderBar::new();
         head.set_show_title(false);
         let lock = button("changes-allow-symbolic", "");
-        let pin = gtk::ToggleButton::builder().icon_name("view-pin-symbolic").tooltip_text("Pin to the top of the board").build();
+        let pin = gtk::ToggleButton::builder()
+            .icon_name("view-pin-symbolic")
+            .tooltip_text("Pin to the top of the board")
+            .build();
         pin.add_css_class("flat");
         let undo_b = button("edit-undo-symbolic", "Undo");
         let redo_b = button("edit-redo-symbolic", "Redo");
-        for w in [lock.upcast_ref::<gtk::Widget>(), pin.upcast_ref(), undo_b.upcast_ref(), redo_b.upcast_ref()] {
+        for w in [
+            lock.upcast_ref::<gtk::Widget>(),
+            pin.upcast_ref(),
+            undo_b.upcast_ref(),
+            redo_b.upcast_ref(),
+        ] {
             head.pack_start(w);
         }
-        let menu = gtk::MenuButton::builder().icon_name("view-more-symbolic").tooltip_text("More").build();
+        let menu = gtk::MenuButton::builder()
+            .icon_name("view-more-symbolic")
+            .tooltip_text("More")
+            .build();
         head.pack_end(&menu);
         let bell = button("alarm-symbolic", "Remind me…");
         bell.set_action_name(Some("note.reminder"));
         head.pack_end(&bell);
 
-        let find_text = gtk::SearchEntry::builder().placeholder_text("Find in this note").width_chars(28).build();
-        let find = gtk::SearchBar::builder().child(&find_text).show_close_button(true).build();
+        let find_text = gtk::SearchEntry::builder()
+            .placeholder_text("Find in this note")
+            .width_chars(28)
+            .build();
+        let find = gtk::SearchBar::builder()
+            .child(&find_text)
+            .show_close_button(true)
+            .build();
         find.connect_entry(&find_text);
 
         let title = plain_view();
@@ -198,12 +241,19 @@ impl Editor {
         title_over.add_overlay(&hint);
         title_over.set_measure_overlay(&hint, true);
         let h = hint.clone();
-        title.buffer().connect_changed(move |b| h.set_visible(b.char_count() == 0));
+        title
+            .buffer()
+            .connect_changed(move |b| h.set_visible(b.char_count() == 0));
 
         let body = gtk::Box::new(gtk::Orientation::Vertical, 6);
         body.add_css_class("note-body");
         body.set_vexpand(true);
-        let pics = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).column_spacing(8).row_spacing(8).max_children_per_line(4).build();
+        let pics = gtk::FlowBox::builder()
+            .selection_mode(gtk::SelectionMode::None)
+            .column_spacing(8)
+            .row_spacing(8)
+            .max_children_per_line(4)
+            .build();
         let foot = gtk::Box::new(gtk::Orientation::Vertical, 8);
         let inside = gtk::Box::new(gtk::Orientation::Vertical, 10);
         inside.append(&title_over);
@@ -214,12 +264,23 @@ impl Editor {
         inside.set_margin_start(side);
         inside.set_margin_end(side);
         inside.set_margin_bottom(14);
-        let clamp = adw::Clamp::builder().maximum_size(760).child(&inside).build();
-        let scroll = gtk::ScrolledWindow::builder().child(&clamp).hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).build();
+        let clamp = adw::Clamp::builder()
+            .maximum_size(760)
+            .child(&inside)
+            .build();
+        let scroll = gtk::ScrolledWindow::builder()
+            .child(&clamp)
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .vexpand(true)
+            .build();
 
         let bar = gtk::Box::new(gtk::Orientation::Horizontal, 2);
         bar.add_css_class("toolbar");
-        let bar_scroll = gtk::ScrolledWindow::builder().child(&bar).vscrollbar_policy(gtk::PolicyType::Never).hscrollbar_policy(gtk::PolicyType::External).build();
+        let bar_scroll = gtk::ScrolledWindow::builder()
+            .child(&bar)
+            .vscrollbar_policy(gtk::PolicyType::Never)
+            .hscrollbar_policy(gtk::PolicyType::External)
+            .build();
 
         let view = adw::ToolbarView::new();
         view.add_top_bar(&head);
@@ -269,10 +330,19 @@ impl Editor {
             ("h2", "", "H2", "Heading 2"),
             ("b", "format-text-bold-symbolic", "", "Bold (Ctrl+B)"),
             ("i", "format-text-italic-symbolic", "", "Italic (Ctrl+I)"),
-            ("u", "format-text-underline-symbolic", "", "Underline (Ctrl+U)"),
+            (
+                "u",
+                "format-text-underline-symbolic",
+                "",
+                "Underline (Ctrl+U)",
+            ),
             ("", "edit-clear-all-symbolic", "", "Clear formatting"),
         ] {
-            let b = if icon.is_empty() { gtk::Button::with_label(label) } else { gtk::Button::from_icon_name(icon) };
+            let b = if icon.is_empty() {
+                gtk::Button::with_label(label)
+            } else {
+                gtk::Button::from_icon_name(icon)
+            };
             b.add_css_class("flat");
             b.set_tooltip_text(Some(tip));
             b.set_focus_on_click(false);
@@ -286,7 +356,11 @@ impl Editor {
         }
         bar.append(&gtk::Separator::new(gtk::Orientation::Vertical));
         for (action, icon, tip) in [
-            ("note.list", "checkbox-checked-symbolic", "Checklist on or off (Ctrl+Shift+8)"),
+            (
+                "note.list",
+                "checkbox-checked-symbolic",
+                "Checklist on or off (Ctrl+Shift+8)",
+            ),
             ("note.photo", "camera-photo-symbolic", "Add photos…"),
             ("note.color", "preferences-color-symbolic", "Color…"),
             ("note.labels", "starred-symbolic", "Labels…"),
@@ -298,14 +372,18 @@ impl Editor {
 
         let me = Rc::downgrade(&ed);
         title.buffer().connect_changed(move |b| {
-            let Some(e) = me.upgrade().filter(|e| !e.drawing.get()) else { return };
+            let Some(e) = me.upgrade().filter(|e| !e.drawing.get()) else {
+                return;
+            };
             let t = all_of(b);
             if t.contains('\n') {
                 // Lines pasted into the title become one.
                 let me = Rc::downgrade(&e);
                 soon(move || {
                     if let Some(e) = me.upgrade() {
-                        e.title.buffer().set_text(&t.split_whitespace().collect::<Vec<_>>().join(" "));
+                        e.title
+                            .buffer()
+                            .set_text(&t.split_whitespace().collect::<Vec<_>>().join(" "));
                     }
                 });
                 return;
@@ -356,9 +434,12 @@ impl Editor {
         k.set_propagation_phase(gtk::PropagationPhase::Capture);
         let me = Rc::downgrade(&ed);
         k.connect_key_pressed(move |_, key, _, _| {
-            let Some(e) = me.upgrade() else { return glib::Propagation::Proceed };
+            let Some(e) = me.upgrade() else {
+                return glib::Propagation::Proceed;
+            };
             let b = e.title.buffer();
-            let next = matches!(key, gdk::Key::Return | gdk::Key::KP_Enter) || (key == gdk::Key::Down && b.cursor_position() == b.char_count());
+            let next = matches!(key, gdk::Key::Return | gdk::Key::KP_Enter)
+                || (key == gdk::Key::Down && b.cursor_position() == b.char_count());
             let first = e.views.borrow().first().map(|v| v.2.clone());
             match first.filter(|_| next) {
                 Some(v) => {
@@ -377,7 +458,10 @@ impl Editor {
         let board = app.board.borrow().clone();
         let holder = match board.filter(|_| !own_window) {
             Some(_) => {
-                let p = adw::NavigationPage::builder().child(&paper).title("Note").build();
+                let p = adw::NavigationPage::builder()
+                    .child(&paper)
+                    .title("Note")
+                    .build();
                 let me = Rc::downgrade(&ed);
                 p.connect_hidden(move |_| {
                     if let Some(e) = me.upgrade() {
@@ -387,7 +471,15 @@ impl Editor {
                 Holder::Page(p)
             }
             None => {
-                let w = adw::Window::builder().application(&app.gapp).content(&paper).default_width(380).default_height(440).width_request(300).height_request(240).icon_name(APP_ID).build();
+                let w = adw::Window::builder()
+                    .application(&app.gapp)
+                    .content(&paper)
+                    .default_width(380)
+                    .default_height(440)
+                    .width_request(300)
+                    .height_request(240)
+                    .icon_name(APP_ID)
+                    .build();
                 let me = Rc::downgrade(&ed);
                 w.connect_close_request(move |_| {
                     if let Some(e) = me.upgrade() {
@@ -419,7 +511,9 @@ impl Editor {
     }
 
     pub fn present(self: &Rc<Self>) {
-        let Some(app) = self.app.upgrade() else { return };
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
         match self.holder.borrow().as_ref() {
             Some(Holder::Window(w)) => w.present(),
             Some(Holder::Page(p)) => {
@@ -485,7 +579,9 @@ impl Editor {
     }
 
     fn leave(&self) {
-        let Some(app) = self.app.upgrade() else { return };
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
         // Taken out first: leaving calls back into this editor.
         let h = self.holder.borrow_mut().take();
         match h {
@@ -501,7 +597,9 @@ impl Editor {
     }
 
     fn finish(self: &Rc<Self>, then: impl FnOnce(&str) + 'static) {
-        let Some(app) = self.app.upgrade() else { return };
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
         if self.closed.get() {
             return then(&self.file());
         }
@@ -512,7 +610,11 @@ impl Editor {
         let me = self.clone();
         let tidy_photos = move |app: &Shared| {
             let kept = me.note.borrow().photos.clone();
-            me.photos.borrow().iter().filter(|p| !kept.contains(p)).for_each(|p| app.store.borrow().drop_photo(p));
+            me.photos
+                .borrow()
+                .iter()
+                .filter(|p| !kept.contains(p))
+                .for_each(|p| app.store.borrow().drop_photo(p));
         };
         let locked = app.entry(&self.file()).is_some_and(|e| e.locked);
         if n.is_empty() && !locked {
@@ -575,26 +677,31 @@ impl Editor {
             t.remove();
         }
         let me = Rc::downgrade(self);
-        *self.timer.borrow_mut() = Some(glib::timeout_add_local_once(Duration::from_millis(ms), move || {
-            let Some(e) = me.upgrade() else { return };
-            e.timer.borrow_mut().take();
-            let Some(app) = e.app.upgrade().filter(|_| !e.closed.get()) else { return };
-            if e.writing.get() {
-                return e.save_soon(500);
-            }
-            let Some(mut n) = e.unsaved() else { return };
-            n.changed = now();
-            e.note.borrow_mut().changed = n.changed.clone();
-            e.writing.set(true);
-            let (e2, n2) = (e.clone(), n.clone());
-            app.write(&e.file(), n, true, move |good| {
-                e2.writing.set(false);
-                if good {
-                    *e2.saved.borrow_mut() = n2;
-                    e2.draw_foot();
+        *self.timer.borrow_mut() = Some(glib::timeout_add_local_once(
+            Duration::from_millis(ms),
+            move || {
+                let Some(e) = me.upgrade() else { return };
+                e.timer.borrow_mut().take();
+                let Some(app) = e.app.upgrade().filter(|_| !e.closed.get()) else {
+                    return;
+                };
+                if e.writing.get() {
+                    return e.save_soon(500);
                 }
-            });
-        }));
+                let Some(mut n) = e.unsaved() else { return };
+                n.changed = now();
+                e.note.borrow_mut().changed = n.changed.clone();
+                e.writing.set(true);
+                let (e2, n2) = (e.clone(), n.clone());
+                app.write(&e.file(), n, true, move |good| {
+                    e2.writing.set(false);
+                    if good {
+                        *e2.saved.borrow_mut() = n2;
+                        e2.draw_foot();
+                    }
+                });
+            },
+        ));
     }
 
     // ---- undo ----------------------------------------------------------------------
@@ -603,7 +710,11 @@ impl Editor {
     /// step until there's a pause. `place` 0: a change that always stands alone.
     fn step(&self, place: usize) {
         let t = Instant::now();
-        let same = place > 0 && self.typed.get().is_some_and(|(at, p)| p == place && t - at < Duration::from_millis(1200));
+        let same = place > 0
+            && self
+                .typed
+                .get()
+                .is_some_and(|(at, p)| p == place && t - at < Duration::from_millis(1200));
         self.typed.set((place > 0).then_some((t, place)));
         if !same {
             let mut u = self.undo.borrow_mut();
@@ -616,8 +727,14 @@ impl Editor {
     }
 
     fn go_back(self: &Rc<Self>, forward: bool) {
-        let (from, to) = if forward { (&self.redo, &self.undo) } else { (&self.undo, &self.redo) };
-        let Some(old) = from.borrow_mut().pop() else { return };
+        let (from, to) = if forward {
+            (&self.redo, &self.undo)
+        } else {
+            (&self.undo, &self.redo)
+        };
+        let Some(old) = from.borrow_mut().pop() else {
+            return;
+        };
         let mut now = self.note.borrow_mut();
         to.borrow_mut().push(now.clone());
         now.title = old.title;
@@ -631,13 +748,19 @@ impl Editor {
     }
 
     fn cursor(&self) -> Option<Spot> {
-        self.views.borrow().iter().find(|v| v.2.has_focus()).map(|(b, i, v)| (*b, *i, v.buffer().cursor_position()))
+        self.views
+            .borrow()
+            .iter()
+            .find(|v| v.2.has_focus())
+            .map(|(b, i, v)| (*b, *i, v.buffer().cursor_position()))
     }
 
     // ---- drawing -------------------------------------------------------------------
 
     fn set_actions(self: &Rc<Self>) {
-        let Some(app) = self.app.upgrade() else { return };
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
         let g = note_actions(&app, &self.paper, &self.file());
         let add = |name: &str, f: fn(&Rc<Editor>)| {
             let a = gio::SimpleAction::new(name, None);
@@ -653,12 +776,22 @@ impl Editor {
             e.structure(|n| n.toggle_list(), None);
         });
         add("untick", |e| {
-            let f = |n: &mut Note| n.blocks.iter_mut().for_each(|b| if let Block::List(l) = b { l.iter_mut().for_each(|i| i.done = false) });
+            let f = |n: &mut Note| {
+                n.blocks.iter_mut().for_each(|b| {
+                    if let Block::List(l) = b {
+                        l.iter_mut().for_each(|i| i.done = false)
+                    }
+                })
+            };
             e.structure(f, None);
         });
         add("clear-ticked", |e| {
             let f = |n: &mut Note| {
-                n.blocks.iter_mut().for_each(|b| if let Block::List(l) = b { l.retain(|i| !i.done) });
+                n.blocks.iter_mut().for_each(|b| {
+                    if let Block::List(l) = b {
+                        l.retain(|i| !i.done)
+                    }
+                });
                 n.tidy();
             };
             e.structure(f, None);
@@ -685,7 +818,9 @@ impl Editor {
 
     /// Color, pin, lock and menu.
     fn draw_frame(self: &Rc<Self>) {
-        let Some(app) = self.app.upgrade() else { return };
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
         let was = self.drawing.replace(true);
         let n = self.note.borrow().clone();
         self.paper.set_css_classes(&["paper"]);
@@ -694,8 +829,16 @@ impl Editor {
         }
         self.pin.set_active(n.pinned);
         if let Some(mut e) = app.entry(&self.file()) {
-            self.lock.set_icon_name(if e.locked { "changes-prevent-symbolic" } else { "changes-allow-symbolic" });
-            self.lock.set_tooltip_text(Some(if e.locked { "Lock again now" } else { "Not locked. Lock with a PIN…" }));
+            self.lock.set_icon_name(if e.locked {
+                "changes-prevent-symbolic"
+            } else {
+                "changes-allow-symbolic"
+            });
+            self.lock.set_tooltip_text(Some(if e.locked {
+                "Lock again now"
+            } else {
+                "Not locked. Lock with a PIN…"
+            }));
             e.note = Some(n.clone());
             self.menu.set_menu_model(Some(&note_menu(&e, true)));
         }
@@ -711,7 +854,13 @@ impl Editor {
             self.foot.remove(&c);
         }
         let n = self.note.borrow();
-        let chips = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).column_spacing(6).row_spacing(6).max_children_per_line(10).halign(gtk::Align::Start).build();
+        let chips = gtk::FlowBox::builder()
+            .selection_mode(gtk::SelectionMode::None)
+            .column_spacing(6)
+            .row_spacing(6)
+            .max_children_per_line(10)
+            .halign(gtk::Align::Start)
+            .build();
         if let Some(r) = &n.reminder {
             let c = chip("alarm-symbolic", &r.label());
             if r.over() {
@@ -724,12 +873,17 @@ impl Editor {
             self.foot.append(&chips);
         }
         if let Ok(t) = glib::DateTime::from_iso8601(&n.changed, Some(&glib::TimeZone::local())) {
-            self.foot.append(&text(&format!("Edited {}", remind::say(&t).replacen("Today", "today", 1)), "dim-label"));
+            self.foot.append(&text(
+                &format!("Edited {}", remind::say(&t).replacen("Today", "today", 1)),
+                "dim-label",
+            ));
         }
     }
 
     fn draw(self: &Rc<Self>, at: Option<Spot>) {
-        let Some(app) = self.app.upgrade() else { return };
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
         self.drawing.set(true);
         let n = self.note.borrow().clone();
         if all_of(&self.title.buffer()) != n.title {
@@ -756,7 +910,14 @@ impl Editor {
                     }
                     self.body.append(&list);
                     let more = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-                    let plus = gtk::Button::builder().child(&adw::ButtonContent::builder().icon_name("list-add-symbolic").label("Add item").build()).build();
+                    let plus = gtk::Button::builder()
+                        .child(
+                            &adw::ButtonContent::builder()
+                                .icon_name("list-add-symbolic")
+                                .label("Add item")
+                                .build(),
+                        )
+                        .build();
                     plus.add_css_class("flat");
                     let me = Rc::downgrade(self);
                     plus.connect_clicked(move |_| {
@@ -772,7 +933,10 @@ impl Editor {
                         let me = Rc::downgrade(self);
                         t.connect_clicked(move |_| {
                             if let Some(e) = me.upgrade() {
-                                e.structure(|n| n.blocks.push(Block::Text(String::new())), Some((bi + 1, None, 0)));
+                                e.structure(
+                                    |n| n.blocks.push(Block::Text(String::new())),
+                                    Some((bi + 1, None, 0)),
+                                );
                             }
                         });
                         more.append(&t);
@@ -784,7 +948,12 @@ impl Editor {
                         for (ii, i) in items.iter().enumerate().filter(|x| x.1.done) {
                             list.append(&self.item_row(bi, ii, i));
                         }
-                        let x = gtk::Expander::builder().label(format!("Ticked items ({ticked})")).expanded(true).child(&list).margin_top(4).build();
+                        let x = gtk::Expander::builder()
+                            .label(format!("Ticked items ({ticked})"))
+                            .expanded(true)
+                            .child(&list)
+                            .margin_top(4)
+                            .build();
                         self.body.append(&x);
                     }
                 }
@@ -802,11 +971,18 @@ impl Editor {
         if let Some((b, i, c)) = at {
             let v = {
                 let vs = self.views.borrow();
-                vs.iter().find(|v| (v.0, v.1) == (b, i)).or_else(|| vs.iter().find(|v| v.0 == b)).map(|v| v.2.clone())
+                vs.iter()
+                    .find(|v| (v.0, v.1) == (b, i))
+                    .or_else(|| vs.iter().find(|v| v.0 == b))
+                    .map(|v| v.2.clone())
             };
             if let Some(v) = v {
                 let buf = v.buffer();
-                let c = if c < 0 { buf.char_count() } else { c.min(buf.char_count()) };
+                let c = if c < 0 {
+                    buf.char_count()
+                } else {
+                    c.min(buf.char_count())
+                };
                 buf.place_cursor(&buf.iter_at_offset(c));
                 // At once, so the next key already lands in the right place.
                 v.grab_focus();
@@ -832,14 +1008,27 @@ impl Editor {
         b.connect_closure(
             "insert-text",
             true,
-            glib::closure_local!(move |b: gtk::TextBuffer, end: gtk::TextIter, _t: &str, _n: i32| {
-                let Some(e) = me.upgrade().filter(|e| !e.drawing.get()) else { return };
+            glib::closure_local!(move |b: gtk::TextBuffer,
+                                       end: gtk::TextIter,
+                                       _t: &str,
+                                       _n: i32| {
+                let Some(e) = me.upgrade().filter(|e| !e.drawing.get()) else {
+                    return;
+                };
                 let from = b.iter_at_offset(start.get());
                 let mut prev = from;
                 let has = !from.starts_line() && prev.backward_char();
-                let st = e.pending.take().unwrap_or(if has { style_at(&b, &prev) } else { Style::default() });
+                let st = e.pending.take().unwrap_or(if has {
+                    style_at(&b, &prev)
+                } else {
+                    Style::default()
+                });
                 for (n, on) in [("b", st.bold), ("i", st.italic), ("u", st.under)] {
-                    if on { b.apply_tag_by_name(n, &from, &end) } else { b.remove_tag_by_name(n, &from, &end) }
+                    if on {
+                        b.apply_tag_by_name(n, &from, &end)
+                    } else {
+                        b.remove_tag_by_name(n, &from, &end)
+                    }
                 }
                 // A heading is one line: the rest of it follows, the next line doesn't.
                 for n in ["h1", "h2"] {
@@ -850,14 +1039,24 @@ impl Editor {
                         if !stop.ends_line() {
                             stop.forward_to_line_end();
                         }
-                        b.apply_tag_by_name(n, &from, &if stop.offset() < end.offset() { stop } else { end });
+                        b.apply_tag_by_name(
+                            n,
+                            &from,
+                            &if stop.offset() < end.offset() {
+                                stop
+                            } else {
+                                end
+                            },
+                        );
                     }
                 }
             }),
         );
         let me = Rc::downgrade(self);
         b.connect_changed(move |b| {
-            let Some(e) = me.upgrade().filter(|e| !e.drawing.get()) else { return };
+            let Some(e) = me.upgrade().filter(|e| !e.drawing.get()) else {
+                return;
+            };
             // After the tags are right.
             let b = b.clone();
             e.step(bi + 1);
@@ -876,7 +1075,11 @@ impl Editor {
     }
 
     fn read_block(self: &Rc<Self>, bi: usize, b: &gtk::TextBuffer) {
-        let ours = self.views.borrow().iter().any(|v| v.0 == bi && v.2.buffer() == *b);
+        let ours = self
+            .views
+            .borrow()
+            .iter()
+            .any(|v| v.0 == bi && v.2.buffer() == *b);
         if !ours || self.closed.get() {
             return;
         }
@@ -888,7 +1091,13 @@ impl Editor {
     }
 
     fn format(self: &Rc<Self>, what: &str) {
-        let Some((bi, v)) = self.views.borrow().iter().find(|v| v.1.is_none() && v.2.has_focus()).map(|v| (v.0, v.2.clone())) else {
+        let Some((bi, v)) = self
+            .views
+            .borrow()
+            .iter()
+            .find(|v| v.1.is_none() && v.2.has_focus())
+            .map(|v| (v.0, v.2.clone()))
+        else {
             if let Some(a) = self.app.upgrade() {
                 a.say("Click into the text first. List items are plain text.");
             }
@@ -903,7 +1112,11 @@ impl Editor {
         if matches!(what, "b" | "i" | "u") && !picked {
             let mut prev = s;
             let at = !s.starts_line() && prev.backward_char();
-            let mut st = self.pending.get().unwrap_or(if at { style_at(&b, &prev) } else { Style::default() });
+            let mut st = self.pending.get().unwrap_or(if at {
+                style_at(&b, &prev)
+            } else {
+                Style::default()
+            });
             match what {
                 "b" => st.bold = !st.bold,
                 "i" => st.italic = !st.italic,
@@ -923,7 +1136,9 @@ impl Editor {
             "" => TAGS.iter().for_each(|t| b.remove_tag_by_name(t, &s, &e)),
             "h1" | "h2" => {
                 let had = s.has_tag(&tag(&b, what));
-                TAGS[..2].iter().for_each(|t| b.remove_tag_by_name(t, &s, &e));
+                TAGS[..2]
+                    .iter()
+                    .for_each(|t| b.remove_tag_by_name(t, &s, &e));
                 if !had {
                     b.apply_tag_by_name(what, &s, &e);
                 }
@@ -936,7 +1151,11 @@ impl Editor {
                     all &= it.has_tag(&t) || it.char() == '\n';
                     it.forward_char();
                 }
-                if all { b.remove_tag(&t, &s, &e) } else { b.apply_tag(&t, &s, &e) }
+                if all {
+                    b.remove_tag(&t, &s, &e)
+                } else {
+                    b.apply_tag(&t, &s, &e)
+                }
             }
         }
         self.read_block(bi, &b);
@@ -951,13 +1170,19 @@ impl Editor {
     }
 
     fn add_item(self: &Rc<Self>, bi: usize) {
-        let top = self.app.upgrade().is_some_and(|a| a.settings.borrow().new_items_top);
+        let top = self
+            .app
+            .upgrade()
+            .is_some_and(|a| a.settings.borrow().new_items_top);
         let len = match self.note.borrow().blocks.get(bi) {
             Some(Block::List(l)) => l.len(),
             _ => return,
         };
         let at = if top { 0 } else { len };
-        self.structure(|n| Self::with_list(n, bi, |l| l.insert(at, Item::default())), Some((bi, Some(at), 0)));
+        self.structure(
+            |n| Self::with_list(n, bi, |l| l.insert(at, Item::default())),
+            Some((bi, Some(at), 0)),
+        );
     }
 
     fn item_row(self: &Rc<Self>, bi: usize, ii: usize, i: &Item) -> gtk::Widget {
@@ -967,14 +1192,23 @@ impl Editor {
         grip.add_css_class("grip");
         grip.set_tooltip_text(Some("Drag to move (or Alt+↑ and Alt+↓)"));
         grip.set_cursor_from_name(Some("grab"));
-        let tick = gtk::CheckButton::builder().active(i.done).valign(gtk::Align::Start).build();
-        tick.update_property(&[gtk::accessible::Property::Label(&format!("Tick {}", i.text))]);
+        let tick = gtk::CheckButton::builder()
+            .active(i.done)
+            .valign(gtk::Align::Start)
+            .build();
+        tick.update_property(&[gtk::accessible::Property::Label(&format!(
+            "Tick {}",
+            i.text
+        ))]);
         let v = plain_view();
         v.set_top_margin(4);
         v.set_bottom_margin(4);
         v.update_property(&[gtk::accessible::Property::Label("List item")]);
         let b = v.buffer();
-        b.create_tag(Some("find"), &[("background", &"#f2b25c"), ("foreground", &"#111318")]);
+        b.create_tag(
+            Some("find"),
+            &[("background", &"#f2b25c"), ("foreground", &"#111318")],
+        );
         b.create_tag(Some("done"), &[("strikethrough", &true)]);
         b.set_text(&i.text);
         if i.done {
@@ -984,13 +1218,20 @@ impl Editor {
         let del = button("window-close-symbolic", "Remove this item");
         del.add_css_class("remove");
         del.set_valign(gtk::Align::Start);
-        for w in [grip.upcast_ref::<gtk::Widget>(), tick.upcast_ref(), v.upcast_ref(), del.upcast_ref()] {
+        for w in [
+            grip.upcast_ref::<gtk::Widget>(),
+            tick.upcast_ref(),
+            v.upcast_ref(),
+            del.upcast_ref(),
+        ] {
             row.append(w);
         }
 
         let me = Rc::downgrade(self);
         tick.connect_toggled(move |t| {
-            let Some(e) = me.upgrade().filter(|e| !e.drawing.get()) else { return };
+            let Some(e) = me.upgrade().filter(|e| !e.drawing.get()) else {
+                return;
+            };
             let on = t.is_active();
             // Drawn again after the click has finished with this row.
             soon(move || e.structure(|n| Self::with_list(n, bi, |l| l[ii].done = on), None));
@@ -1010,7 +1251,9 @@ impl Editor {
         });
         let me = Rc::downgrade(self);
         b.connect_changed(move |b| {
-            let Some(e) = me.upgrade().filter(|e| !e.drawing.get()) else { return };
+            let Some(e) = me.upgrade().filter(|e| !e.drawing.get()) else {
+                return;
+            };
             let t = all_of(b);
             if !t.contains('\n') {
                 e.step((bi + 1) * 100_000 + ii);
@@ -1021,21 +1264,36 @@ impl Editor {
             // Several lines pasted: one item for each line.
             let cut = b.iter_at_offset(b.cursor_position());
             let tail = b.text(&cut, &b.end_iter(), false).chars().count() as i32;
-            let mut lines: Vec<String> = t.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l).to_string()).collect();
+            let mut lines: Vec<String> = t
+                .split('\n')
+                .map(|l| l.strip_suffix('\r').unwrap_or(l).to_string())
+                .collect();
             if lines.len() > 2 {
                 lines.retain(|l| !l.trim().is_empty());
-                lines = lines.into_iter().map(|l| l.trim_start_matches(['•', '-', '*', ' ', '\t']).to_string()).collect();
+                lines = lines
+                    .into_iter()
+                    .map(|l| l.trim_start_matches(['•', '-', '*', ' ', '\t']).to_string())
+                    .collect();
             }
             if lines.is_empty() {
                 lines.push(String::new());
             }
             let last = ii + lines.len() - 1;
-            let end = lines.last().map_or(0, |l| l.chars().count() as i32 - tail).max(0);
+            let end = lines
+                .last()
+                .map_or(0, |l| l.chars().count() as i32 - tail)
+                .max(0);
             soon(move || {
                 let f = |n: &mut Note| {
                     Self::with_list(n, bi, |l| {
                         let done = l[ii].done;
-                        l.splice(ii..=ii, lines.into_iter().enumerate().map(|(k, text)| Item { text, done: done && k == 0 }));
+                        l.splice(
+                            ii..=ii,
+                            lines.into_iter().enumerate().map(|(k, text)| Item {
+                                text,
+                                done: done && k == 0,
+                            }),
+                        );
                     })
                 };
                 e.structure(f, Some((bi, Some(last), end)));
@@ -1046,7 +1304,9 @@ impl Editor {
         k.set_propagation_phase(gtk::PropagationPhase::Capture);
         let v2 = v.downgrade();
         k.connect_key_pressed(move |_, key, _, mods| {
-            let (Some(e), Some(v)) = (me.upgrade(), v2.upgrade()) else { return glib::Propagation::Proceed };
+            let (Some(e), Some(v)) = (me.upgrade(), v2.upgrade()) else {
+                return glib::Propagation::Proceed;
+            };
             let b = v.buffer();
             let (at, len) = (b.cursor_position(), b.char_count());
             let alt = mods.contains(gdk::ModifierType::ALT_MASK);
@@ -1056,9 +1316,18 @@ impl Editor {
                     let at = b.cursor_position() as usize;
                     let f = |n: &mut Note| {
                         Self::with_list(n, bi, |l| {
-                            let (a, z): (String, String) = (l[ii].text.chars().take(at).collect(), l[ii].text.chars().skip(at).collect());
+                            let (a, z): (String, String) = (
+                                l[ii].text.chars().take(at).collect(),
+                                l[ii].text.chars().skip(at).collect(),
+                            );
                             l[ii].text = a;
-                            l.insert(ii + 1, Item { text: z, done: false });
+                            l.insert(
+                                ii + 1,
+                                Item {
+                                    text: z,
+                                    done: false,
+                                },
+                            );
                         })
                     };
                     e.structure(f, Some((bi, Some(ii + 1), 0)));
@@ -1068,7 +1337,10 @@ impl Editor {
                     // Joins the item above.
                     let above = {
                         let vs = e.views.borrow();
-                        vs.iter().position(|x| x.0 == bi && x.1 == Some(ii)).and_then(|p| p.checked_sub(1)).map(|p| (vs[p].0, vs[p].1))
+                        vs.iter()
+                            .position(|x| x.0 == bi && x.1 == Some(ii))
+                            .and_then(|p| p.checked_sub(1))
+                            .map(|p| (vs[p].0, vs[p].1))
                     };
                     match above {
                         Some((pb, Some(pi))) if pb == bi => {
@@ -1102,7 +1374,10 @@ impl Editor {
                 gdk::Key::Up | gdk::Key::Down if alt => {
                     let next = e.neighbour(bi, ii, key == gdk::Key::Down);
                     if let Some(j) = next {
-                        e.structure(|n| Self::with_list(n, bi, |l| l.swap(ii, j)), Some((bi, Some(j), at)));
+                        e.structure(
+                            |n| Self::with_list(n, bi, |l| l.swap(ii, j)),
+                            Some((bi, Some(j), at)),
+                        );
                     }
                     glib::Propagation::Stop
                 }
@@ -1120,12 +1395,16 @@ impl Editor {
         v.add_controller(k);
 
         // Moving with the grip
-        let d = gtk::DragSource::builder().actions(gdk::DragAction::MOVE).build();
+        let d = gtk::DragSource::builder()
+            .actions(gdk::DragAction::MOVE)
+            .build();
         let r = row.downgrade();
         d.connect_prepare(move |d, _, _| {
             let r = r.upgrade()?;
             d.set_icon(Some(&gtk::WidgetPaintable::new(Some(&r))), 10, 12);
-            Some(gdk::ContentProvider::for_value(&format!("phosphor-item:{bi}:{ii}").to_value()))
+            Some(gdk::ContentProvider::for_value(
+                &format!("phosphor-item:{bi}:{ii}").to_value(),
+            ))
         });
         grip.add_controller(d);
         let t = gtk::DropTarget::new(glib::Type::STRING, gdk::DragAction::MOVE);
@@ -1138,8 +1417,16 @@ impl Editor {
         t.connect_leave(move |_| r.remove_css_class("drop-here"));
         let me = Rc::downgrade(self);
         t.connect_drop(move |_, v, _, _| {
-            let (Some(e), Ok(s)) = (me.upgrade(), v.get::<String>()) else { return false };
-            let Some((fb, fi)) = s.strip_prefix("phosphor-item:").and_then(|s| s.split_once(':')).and_then(|(a, b)| Some((a.parse::<usize>().ok()?, b.parse::<usize>().ok()?))) else { return false };
+            let (Some(e), Ok(s)) = (me.upgrade(), v.get::<String>()) else {
+                return false;
+            };
+            let Some((fb, fi)) = s
+                .strip_prefix("phosphor-item:")
+                .and_then(|s| s.split_once(':'))
+                .and_then(|(a, b)| Some((a.parse::<usize>().ok()?, b.parse::<usize>().ok()?)))
+            else {
+                return false;
+            };
             if fb != bi || fi == ii {
                 return false;
             }
@@ -1172,8 +1459,14 @@ impl Editor {
 
     fn step_view(&self, v: &gtk::TextView, down: bool) {
         let vs = self.views.borrow();
-        let Some(p) = vs.iter().position(|x| x.2 == *v) else { return };
-        let next = if down { vs.get(p + 1) } else { p.checked_sub(1).and_then(|q| vs.get(q)) };
+        let Some(p) = vs.iter().position(|x| x.2 == *v) else {
+            return;
+        };
+        let next = if down {
+            vs.get(p + 1)
+        } else {
+            p.checked_sub(1).and_then(|q| vs.get(q))
+        };
         match next {
             Some(n) => {
                 n.2.grab_focus();
@@ -1188,7 +1481,9 @@ impl Editor {
     // ---- photos --------------------------------------------------------------------
 
     pub fn add_photos(self: &Rc<Self>, paths: &[PathBuf]) {
-        let Some(app) = self.app.upgrade() else { return };
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
         let mut new = vec![];
         for p in paths {
             let r = app.store.borrow().add_photo(&self.file(), p);
@@ -1201,9 +1496,17 @@ impl Editor {
     }
 
     fn picture(self: &Rc<Self>, app: &Shared, name: &str) -> gtk::Widget {
-        let p = gtk::Picture::builder().content_fit(gtk::ContentFit::Cover).height_request(170).width_request(150).build();
+        let p = gtk::Picture::builder()
+            .content_fit(gtk::ContentFit::Cover)
+            .height_request(170)
+            .width_request(150)
+            .build();
         app.thumb(&self.file(), name, 640, &p);
-        let show = gtk::Button::builder().child(&p).tooltip_text("Look at the photo").overflow(gtk::Overflow::Hidden).build();
+        let show = gtk::Button::builder()
+            .child(&p)
+            .tooltip_text("Look at the photo")
+            .overflow(gtk::Overflow::Hidden)
+            .build();
         show.add_css_class("note-card");
         let (a, me, n) = (app.clone(), Rc::downgrade(self), name.to_string());
         show.connect_clicked(move |_| {
@@ -1243,7 +1546,9 @@ impl Editor {
                 continue;
             }
             let mut it = b.start_iter();
-            while let Some((s, e)) = it.forward_search(&want, gtk::TextSearchFlags::CASE_INSENSITIVE, None) {
+            while let Some((s, e)) =
+                it.forward_search(&want, gtk::TextSearchFlags::CASE_INSENSITIVE, None)
+            {
                 b.apply_tag_by_name("find", &s, &e);
                 hits.push((v.clone(), s.offset(), e.offset()));
                 it = e;
@@ -1258,9 +1563,15 @@ impl Editor {
         let b = v.buffer();
         b.select_range(&b.iter_at_offset(*s), &b.iter_at_offset(*e));
         // Bring it into view without taking the focus from the search field.
-        if let Some(sc) = v.ancestor(gtk::ScrolledWindow::static_type()).and_downcast::<gtk::ScrolledWindow>() {
+        if let Some(sc) = v
+            .ancestor(gtk::ScrolledWindow::static_type())
+            .and_downcast::<gtk::ScrolledWindow>()
+        {
             let r = v.iter_location(&b.iter_at_offset(*s));
-            if let Some(p) = sc.child().and_then(|c| v.compute_point(&c, &gtk::graphene::Point::new(0.0, r.y() as f32))) {
+            if let Some(p) = sc
+                .child()
+                .and_then(|c| v.compute_point(&c, &gtk::graphene::Point::new(0.0, r.y() as f32)))
+            {
                 let a = sc.vadjustment();
                 let y = p.y() as f64 + a.value() * 0.0;
                 if y < a.value() || y > a.value() + a.page_size() - 40.0 {
@@ -1277,7 +1588,9 @@ impl Editor {
         k.set_propagation_phase(gtk::PropagationPhase::Capture);
         let me = Rc::downgrade(self);
         k.connect_key_pressed(move |_, key, code, mods| {
-            let Some(e) = me.upgrade() else { return glib::Propagation::Proceed };
+            let Some(e) = me.upgrade() else {
+                return glib::Propagation::Proceed;
+            };
             if key == gdk::Key::Escape {
                 if e.find.is_search_mode() {
                     e.find.set_search_mode(false);

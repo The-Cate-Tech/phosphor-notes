@@ -56,13 +56,18 @@ fn path() -> PathBuf {
 
 impl Settings {
     pub fn load() -> Settings {
-        std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+        std::fs::read(path())
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
     }
 
     pub fn save(&self) {
         let p = path();
         let _ = p.parent().map(std::fs::create_dir_all);
-        if let Err(e) = crate::store::write_file(&p, &serde_json::to_vec_pretty(self).unwrap_or_default()) {
+        if let Err(e) =
+            crate::store::write_file(&p, &serde_json::to_vec_pretty(self).unwrap_or_default())
+        {
             eprintln!("phosphor-notes: settings weren't saved: {e}");
         }
     }

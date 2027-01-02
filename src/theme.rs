@@ -6,7 +6,12 @@
 
 use gtk::gdk;
 
-pub const LOOKS: [(&str, &str); 4] = [("modern", "Phosphor Modern"), ("dark", "Dark"), ("light", "Light"), ("system", "Follow the desktop")];
+pub const LOOKS: [(&str, &str); 4] = [
+    ("modern", "Phosphor Modern"),
+    ("dark", "Dark"),
+    ("light", "Light"),
+    ("system", "Follow the desktop"),
+];
 
 /// name, dark card, dark edge, light card, light edge
 const NOTE_COLORS: [(&str, &str, &str, &str, &str); 10] = [
@@ -167,10 +172,21 @@ pub struct Themer {
 
 impl Themer {
     pub fn install() -> Themer {
-        let t = Themer { base: gtk::CssProvider::new(), look: gtk::CssProvider::new() };
+        let t = Themer {
+            base: gtk::CssProvider::new(),
+            look: gtk::CssProvider::new(),
+        };
         if let Some(display) = gdk::Display::default() {
-            gtk::style_context_add_provider_for_display(&display, &t.look, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
-            gtk::style_context_add_provider_for_display(&display, &t.base, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
+            gtk::style_context_add_provider_for_display(
+                &display,
+                &t.look,
+                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+            );
+            gtk::style_context_add_provider_for_display(
+                &display,
+                &t.base,
+                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION + 1,
+            );
         }
         t
     }
@@ -182,7 +198,11 @@ impl Themer {
             "system" => adw::ColorScheme::Default,
             _ => adw::ColorScheme::ForceDark,
         });
-        self.look.load_from_string(&if look == "modern" { modern_css() } else { String::new() });
+        self.look.load_from_string(&if look == "modern" {
+            modern_css()
+        } else {
+            String::new()
+        });
         self.base.load_from_string(&base_css(look, sm.is_dark()));
     }
 }

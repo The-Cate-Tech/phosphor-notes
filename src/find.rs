@@ -23,18 +23,27 @@ impl Filter {
 
     /// Lower is better. None: doesn't match.
     pub fn score(&self, e: &Entry) -> Option<u32> {
-        if (self.reminders && e.reminder().is_none()) || (!self.color.is_empty() && e.color() != self.color) {
+        if (self.reminders && e.reminder().is_none())
+            || (!self.color.is_empty() && e.color() != self.color)
+        {
             return None;
         }
         let words = words(&self.text);
         let Some(n) = &e.note else {
-            let inside = self.lists || self.photos || self.links || !self.label.is_empty() || !words.is_empty();
+            let inside = self.lists
+                || self.photos
+                || self.links
+                || !self.label.is_empty()
+                || !words.is_empty();
             return (!inside).then_some(0);
         };
         let body = n.plain();
         if (self.lists && !n.has_list())
             || (self.photos && n.photos.is_empty())
-            || (self.links && !(body.contains("https://") || body.contains("http://") || body.contains("www.")))
+            || (self.links
+                && !(body.contains("https://")
+                    || body.contains("http://")
+                    || body.contains("www.")))
             || (!self.label.is_empty() && !n.labels.contains(&self.label))
         {
             return None;
@@ -70,7 +79,14 @@ fn plain(c: char) -> char {
 }
 
 fn words(s: &str) -> Vec<String> {
-    s.to_lowercase().chars().map(plain).collect::<String>().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(String::from).collect()
+    s.to_lowercase()
+        .chars()
+        .map(plain)
+        .collect::<String>()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(String::from)
+        .collect()
 }
 
 /// 0 the same word, 1 starts with it, 2 contains it, 4 and up: typing mistakes.
@@ -112,7 +128,9 @@ fn distance(a: &[char], b: &[char]) -> usize {
     for i in 1..=a.len() {
         for j in 1..=b.len() {
             let change = usize::from(a[i - 1] != b[j - 1]);
-            d[i][j] = (d[i - 1][j] + 1).min(d[i][j - 1] + 1).min(d[i - 1][j - 1] + change);
+            d[i][j] = (d[i - 1][j] + 1)
+                .min(d[i][j - 1] + 1)
+                .min(d[i - 1][j - 1] + change);
             if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
                 d[i][j] = d[i][j].min(d[i - 2][j - 2] + 1);
             }

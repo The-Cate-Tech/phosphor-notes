@@ -63,7 +63,15 @@ pub fn text(s: &str, class: &str) -> gtk::Label {
 impl Board {
     pub fn new(app: &Shared) -> Rc<Board> {
         let set = app.settings.borrow().clone();
-        let win = adw::ApplicationWindow::builder().application(&app.gapp).title("Phosphor Notes").icon_name(APP_ID).default_width(set.width).default_height(set.height).width_request(360).height_request(300).build();
+        let win = adw::ApplicationWindow::builder()
+            .application(&app.gapp)
+            .title("Phosphor Notes")
+            .icon_name(APP_ID)
+            .default_width(set.width)
+            .default_height(set.height)
+            .width_request(360)
+            .height_request(300)
+            .build();
 
         let side = gtk::ListBox::new();
         side.add_css_class("navigation-sidebar");
@@ -71,9 +79,21 @@ impl Board {
         let head = adw::HeaderBar::new();
         head.set_title_widget(Some(&adw::WindowTitle::new("Phosphor Notes", "")));
         side_bar.add_top_bar(&head);
-        side_bar.set_content(Some(&gtk::ScrolledWindow::builder().child(&side).hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).build()));
+        side_bar.set_content(Some(
+            &gtk::ScrolledWindow::builder()
+                .child(&side)
+                .hscrollbar_policy(gtk::PolicyType::Never)
+                .vexpand(true)
+                .build(),
+        ));
 
-        let by = text(&format!("Phosphor Notes {}\nBy Dennis Godowsky, a.k.a. Cate-Tech", phosphor_notes::VERSION), "by-line");
+        let by = text(
+            &format!(
+                "Phosphor Notes {}\nBy Dennis Godowsky, a.k.a. Cate-Tech",
+                phosphor_notes::VERSION
+            ),
+            "by-line",
+        );
         by.set_margin_start(14);
         by.set_margin_bottom(10);
         by.set_margin_top(6);
@@ -82,11 +102,19 @@ impl Board {
         let title = adw::WindowTitle::new("Notes", "");
         let head = adw::HeaderBar::new();
         head.set_title_widget(Some(&title));
-        let show_side = gtk::ToggleButton::builder().icon_name("sidebar-show-symbolic").tooltip_text("Show the sidebar").active(true).build();
+        let show_side = gtk::ToggleButton::builder()
+            .icon_name("sidebar-show-symbolic")
+            .tooltip_text("Show the sidebar")
+            .active(true)
+            .build();
         head.pack_start(&show_side);
         let menu = gio::Menu::new();
         let sort = gio::Menu::new();
-        for (id, name) in [("own", "Your own order"), ("created", "Date created"), ("changed", "Date changed")] {
+        for (id, name) in [
+            ("own", "Your own order"),
+            ("created", "Date created"),
+            ("changed", "Date changed"),
+        ] {
             sort.append(Some(name), Some(&format!("win.sort::{id}")));
         }
         menu.append_section(Some("Sort"), &sort);
@@ -95,21 +123,49 @@ impl Board {
         more.append(Some("Keyboard shortcuts"), Some("win.keys"));
         more.append(Some("About Phosphor Notes"), Some("win.about"));
         menu.append_section(None, &more);
-        head.pack_end(&gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&menu).tooltip_text("Menu").primary(true).build());
-        let layout = button(if set.grid { "view-list-symbolic" } else { "view-grid-symbolic" }, "Switch between grid and list");
+        head.pack_end(
+            &gtk::MenuButton::builder()
+                .icon_name("open-menu-symbolic")
+                .menu_model(&menu)
+                .tooltip_text("Menu")
+                .primary(true)
+                .build(),
+        );
+        let layout = button(
+            if set.grid {
+                "view-list-symbolic"
+            } else {
+                "view-grid-symbolic"
+            },
+            "Switch between grid and list",
+        );
         head.pack_end(&layout);
 
-        let search = gtk::SearchEntry::builder().placeholder_text("Search your notes").hexpand(true).build();
+        let search = gtk::SearchEntry::builder()
+            .placeholder_text("Search your notes")
+            .hexpand(true)
+            .build();
         let filters = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        let strip = gtk::ScrolledWindow::builder().child(&filters).vscrollbar_policy(gtk::PolicyType::Never).hscrollbar_policy(gtk::PolicyType::External).build();
+        let strip = gtk::ScrolledWindow::builder()
+            .child(&filters)
+            .vscrollbar_policy(gtk::PolicyType::Never)
+            .hscrollbar_policy(gtk::PolicyType::External)
+            .build();
         let top = gtk::Box::new(gtk::Orientation::Vertical, 10);
         top.append(&search);
         top.append(&strip);
 
         let quick = gtk::Box::new(gtk::Orientation::Horizontal, 4);
         quick.add_css_class("quick");
-        let write = gtk::Button::builder().label("Write a note…").hexpand(true).build();
-        write.child().and_downcast::<gtk::Label>().unwrap().set_xalign(0.0);
+        let write = gtk::Button::builder()
+            .label("Write a note…")
+            .hexpand(true)
+            .build();
+        write
+            .child()
+            .and_downcast::<gtk::Label>()
+            .unwrap()
+            .set_xalign(0.0);
         write.add_css_class("flat");
         let list = button("checkbox-checked-symbolic", "New list (L)");
         let pic = button("camera-photo-symbolic", "New note with a photo");
@@ -128,19 +184,39 @@ impl Board {
         page.append(&top);
         page.append(&quick);
         page.append(&content);
-        let scroll = gtk::ScrolledWindow::builder().child(&page).hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).build();
+        let scroll = gtk::ScrolledWindow::builder()
+            .child(&page)
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .vexpand(true)
+            .build();
         let main = adw::ToolbarView::new();
         main.add_top_bar(&head);
         main.set_content(Some(&scroll));
 
-        let split = adw::OverlaySplitView::builder().sidebar(&side_bar).content(&main).max_sidebar_width(230.0).min_sidebar_width(200.0).build();
-        split.bind_property("show-sidebar", &show_side, "active").bidirectional().sync_create().build();
+        let split = adw::OverlaySplitView::builder()
+            .sidebar(&side_bar)
+            .content(&main)
+            .max_sidebar_width(230.0)
+            .min_sidebar_width(200.0)
+            .build();
+        split
+            .bind_property("show-sidebar", &show_side, "active")
+            .bidirectional()
+            .sync_create()
+            .build();
         let nav = adw::NavigationView::new();
-        nav.add(&adw::NavigationPage::builder().child(&split).title("Notes").tag("board").build());
+        nav.add(
+            &adw::NavigationPage::builder()
+                .child(&split)
+                .title("Notes")
+                .tag("board")
+                .build(),
+        );
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
         win.set_content(Some(&toasts));
-        let narrow = adw::Breakpoint::new(adw::BreakpointCondition::parse("max-width: 720sp").unwrap());
+        let narrow =
+            adw::Breakpoint::new(adw::BreakpointCondition::parse("max-width: 720sp").unwrap());
         narrow.add_setter(&split, "collapsed", Some(&true.to_value()));
         win.add_breakpoint(narrow);
 
@@ -193,7 +269,11 @@ impl Board {
         let me = Rc::downgrade(&b);
         layout.connect_clicked(move |l| {
             a.set(|s| s.grid = !s.grid);
-            l.set_icon_name(if a.settings.borrow().grid { "view-list-symbolic" } else { "view-grid-symbolic" });
+            l.set_icon_name(if a.settings.borrow().grid {
+                "view-list-symbolic"
+            } else {
+                "view-grid-symbolic"
+            });
             if let Some(b) = me.upgrade() {
                 b.columns.set(0);
                 b.fill();
@@ -204,7 +284,10 @@ impl Board {
         scroll.hadjustment().connect_page_size_notify(move |_| {
             let me = me.clone();
             glib::idle_add_local_once(move || {
-                if let Some(b) = me.upgrade().filter(|b| b.count_columns() != b.columns.get()) {
+                if let Some(b) = me
+                    .upgrade()
+                    .filter(|b| b.count_columns() != b.columns.get())
+                {
                     b.fill();
                 }
             });
@@ -231,7 +314,13 @@ impl Board {
 
         let a = app.clone();
         win.connect_close_request(move |w| {
-            let open: Vec<_> = a.editors.borrow().values().filter(|e| !e.own_window()).cloned().collect();
+            let open: Vec<_> = a
+                .editors
+                .borrow()
+                .values()
+                .filter(|e| !e.own_window())
+                .cloned()
+                .collect();
             open.iter().for_each(|e| e.close());
             let (w, h) = (w.default_width(), w.default_height());
             a.set(|s| (s.width, s.height) = (w, h));
@@ -255,7 +344,11 @@ impl Board {
         add("settings", Box::new(dialogs::settings));
         add("keys", Box::new(dialogs::keys));
         add("about", Box::new(dialogs::about));
-        let act = gio::SimpleAction::new_stateful("sort", Some(glib::VariantTy::STRING), &sort.to_variant());
+        let act = gio::SimpleAction::new_stateful(
+            "sort",
+            Some(glib::VariantTy::STRING),
+            &sort.to_variant(),
+        );
         let (a, me) = (app.clone(), Rc::downgrade(self));
         act.connect_activate(move |act, v| {
             let Some(v) = v else { return };
@@ -266,8 +359,10 @@ impl Board {
             }
         });
         self.win.add_action(&act);
-        app.gapp.set_accels_for_action("win.settings", &["<Ctrl>comma"]);
-        app.gapp.set_accels_for_action("win.keys", &["<Ctrl>question"]);
+        app.gapp
+            .set_accels_for_action("win.settings", &["<Ctrl>comma"]);
+        app.gapp
+            .set_accels_for_action("win.keys", &["<Ctrl>question"]);
     }
 
     /// Single keys, only while nothing is being typed.
@@ -276,7 +371,9 @@ impl Board {
         k.set_propagation_phase(gtk::PropagationPhase::Capture);
         let (a, me) = (app.clone(), Rc::downgrade(self));
         k.connect_key_pressed(move |_, key, _, mods| {
-            let Some(b) = me.upgrade() else { return glib::Propagation::Proceed };
+            let Some(b) = me.upgrade() else {
+                return glib::Propagation::Proceed;
+            };
             let ctrl = mods.contains(gdk::ModifierType::CONTROL_MASK);
             if !b.at_board() {
                 return glib::Propagation::Proceed;
@@ -289,8 +386,13 @@ impl Board {
                 a.new_note(Note::new());
                 return glib::Propagation::Stop;
             }
-            let typing = gtk::prelude::GtkWindowExt::focus(&b.win).is_some_and(|f| f.is::<gtk::Text>() || f.is::<gtk::TextView>());
-            if typing || ctrl || mods.contains(gdk::ModifierType::ALT_MASK) || mods.contains(gdk::ModifierType::SUPER_MASK) {
+            let typing = gtk::prelude::GtkWindowExt::focus(&b.win)
+                .is_some_and(|f| f.is::<gtk::Text>() || f.is::<gtk::TextView>());
+            if typing
+                || ctrl
+                || mods.contains(gdk::ModifierType::ALT_MASK)
+                || mods.contains(gdk::ModifierType::SUPER_MASK)
+            {
                 return glib::Propagation::Proceed;
             }
             let at = b.focused();
@@ -304,16 +406,27 @@ impl Board {
                 gdk::Key::j => b.focus_card(at.map_or(0, |i| i + 1)),
                 gdk::Key::k => b.focus_card(at.map_or(0, |i| i.saturating_sub(1))),
                 gdk::Key::f => {
-                    let Some(f) = file else { return glib::Propagation::Proceed };
+                    let Some(f) = file else {
+                        return glib::Propagation::Proceed;
+                    };
                     a.change(&f, |n| n.pinned = !n.pinned);
                     b.focus_file(&f);
                 }
                 gdk::Key::e | gdk::Key::Delete => {
-                    let Some(e) = file.and_then(|f| a.entry(&f)) else { return glib::Propagation::Proceed };
+                    let Some(e) = file.and_then(|f| a.entry(&f)) else {
+                        return glib::Propagation::Proceed;
+                    };
                     if key == gdk::Key::Delete {
                         a.delete(&e.file);
                     } else {
-                        a.to(&e.file, if e.place == Place::Board { Place::Archive } else { Place::Board });
+                        a.to(
+                            &e.file,
+                            if e.place == Place::Board {
+                                Place::Archive
+                            } else {
+                                Place::Board
+                            },
+                        );
                     }
                     b.focus_card(at.unwrap_or(0));
                 }
@@ -325,7 +438,8 @@ impl Board {
     }
 
     fn at_board(&self) -> bool {
-        self.nav.visible_page().and_then(|p| p.tag()).as_deref() == Some("board") && self.win.visible_dialog().is_none()
+        self.nav.visible_page().and_then(|p| p.tag()).as_deref() == Some("board")
+            && self.win.visible_dialog().is_none()
     }
 
     /// Where the focus waits when nobody put it anywhere.
@@ -385,7 +499,9 @@ impl Board {
     }
 
     pub fn refresh(self: &Rc<Self>) {
-        let Some(app) = self.app.upgrade() else { return };
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
         // The sidebar
         let labels = app.store.borrow().labels();
         let mut views = vec![View::Notes, View::Reminders];
@@ -413,23 +529,35 @@ impl Board {
             }
             *self.views.borrow_mut() = views.clone();
         }
-        let at = views.iter().position(|v| *v == *self.view.borrow()).unwrap_or(0);
-        self.side.select_row(self.side.row_at_index(at as i32).as_ref());
+        let at = views
+            .iter()
+            .position(|v| *v == *self.view.borrow())
+            .unwrap_or(0);
+        self.side
+            .select_row(self.side.row_at_index(at as i32).as_ref());
         self.fill();
     }
 
     fn count_columns(&self) -> usize {
         let grid = self.app.upgrade().is_some_and(|a| a.settings.borrow().grid);
-        if grid { ((self.scroll.hadjustment().page_size() as usize).saturating_sub(24) / 235).clamp(1, 8) } else { 1 }
+        if grid {
+            ((self.scroll.hadjustment().page_size() as usize).saturating_sub(24) / 235).clamp(1, 8)
+        } else {
+            1
+        }
     }
 
     /// Put the cards of the current view on the board.
     pub fn fill(self: &Rc<Self>) {
-        let Some(app) = self.app.upgrade() else { return };
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
         if self.busy.replace(true) {
             return;
         }
-        let had = self.focused().and_then(|i| self.cards.borrow().get(i).map(|c| c.0.clone()));
+        let had = self
+            .focused()
+            .and_then(|i| self.cards.borrow().get(i).map(|c| c.0.clone()));
         let at = self.scroll.vadjustment().value();
         while let Some(c) = self.content.first_child() {
             self.content.remove(&c);
@@ -453,7 +581,10 @@ impl Board {
             };
             for p in places {
                 for e in s.sorted(*p, &sort) {
-                    if let Some(score) = f.score(e).filter(|_| view != View::Reminders || e.reminder().is_some()) {
+                    if let Some(score) = f
+                        .score(e)
+                        .filter(|_| view != View::Reminders || e.reminder().is_some())
+                    {
                         show.push((score, e.clone()));
                     }
                 }
@@ -463,7 +594,17 @@ impl Board {
             show.sort_by_key(|x| x.0);
         }
         if view == View::Reminders {
-            let key = |e: &Entry| e.reminder().map(|r| (r.over(), glib::DateTime::now_local().ok().and_then(|n| r.next(&n)).map_or(i64::MAX, |d| d.to_unix())));
+            let key = |e: &Entry| {
+                e.reminder().map(|r| {
+                    (
+                        r.over(),
+                        glib::DateTime::now_local()
+                            .ok()
+                            .and_then(|n| r.next(&n))
+                            .map_or(i64::MAX, |d| d.to_unix()),
+                    )
+                })
+            };
             show.sort_by_key(|x| key(&x.1));
         }
         self.title.set_title(&match &view {
@@ -473,20 +614,46 @@ impl Board {
             View::Archive => "Archive".into(),
             View::Trash => "Trash".to_string(),
         });
-        self.title.set_subtitle(if view == View::Trash { "Notes here are removed after 7 days" } else { "" });
-        self.quick.set_visible(!matches!(view, View::Archive | View::Trash) && !searching);
+        self.title.set_subtitle(if view == View::Trash {
+            "Notes here are removed after 7 days"
+        } else {
+            ""
+        });
+        self.quick
+            .set_visible(!matches!(view, View::Archive | View::Trash) && !searching);
         self.columns.set(self.count_columns());
 
         let drag = sort == "own" && f.text.is_empty() && view != View::Reminders;
         if show.is_empty() {
             let (icon, t, d) = match (&view, searching) {
-                (_, true) => ("system-search-symbolic", "Nothing found", "Locked notes aren't searched until you unlock them."),
-                (View::Reminders, _) => ("alarm-symbolic", "No reminders", "Open a note and press the bell to be reminded of it."),
-                (View::Archive, _) => ("folder-documents-symbolic", "Nothing archived", "Press E on a note to take it off the board without deleting it."),
+                (_, true) => (
+                    "system-search-symbolic",
+                    "Nothing found",
+                    "Locked notes aren't searched until you unlock them.",
+                ),
+                (View::Reminders, _) => (
+                    "alarm-symbolic",
+                    "No reminders",
+                    "Open a note and press the bell to be reminded of it.",
+                ),
+                (View::Archive, _) => (
+                    "folder-documents-symbolic",
+                    "Nothing archived",
+                    "Press E on a note to take it off the board without deleting it.",
+                ),
                 (View::Trash, _) => ("user-trash-symbolic", "Trash is empty", ""),
-                _ => ("document-edit-symbolic", "No notes yet", "Press C for a note, L for a list."),
+                _ => (
+                    "document-edit-symbolic",
+                    "No notes yet",
+                    "Press C for a note, L for a list.",
+                ),
             };
-            let p = adw::StatusPage::builder().icon_name(icon).title(t).description(d).vexpand(true).build();
+            let p = adw::StatusPage::builder()
+                .icon_name(icon)
+                .title(t)
+                .description(d)
+                .vexpand(true)
+                .build();
             self.content.append(&p);
         } else if searching || view == View::Reminders || view == View::Trash {
             self.columns_of(&app, &show, false);
@@ -508,7 +675,10 @@ impl Board {
         // Never the search field by itself: the single keys (C, L, J, K…) wouldn't work.
         let me = Rc::downgrade(self);
         glib::idle_add_local_once(move || {
-            if let Some(b) = me.upgrade().filter(|b| b.at_board() && gtk::prelude::GtkWindowExt::focus(&b.win).is_none()) {
+            if let Some(b) = me
+                .upgrade()
+                .filter(|b| b.at_board() && gtk::prelude::GtkWindowExt::focus(&b.win).is_none())
+            {
                 b.rest();
             }
         });
@@ -524,13 +694,17 @@ impl Board {
         let n = self.columns.get().max(1);
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         row.set_homogeneous(true);
-        let cols: Vec<gtk::Box> = (0..n).map(|_| gtk::Box::new(gtk::Orientation::Vertical, 12)).collect();
+        let cols: Vec<gtk::Box> = (0..n)
+            .map(|_| gtk::Box::new(gtk::Orientation::Vertical, 12))
+            .collect();
         cols.iter().for_each(|c| row.append(c));
         let mut tall = vec![0; n];
         for (_, e) in show {
             let (w, open) = card(app, e, drag);
             // A small lead for the left keeps the reading order when heights are close.
-            let i = (0..n).min_by_key(|i| tall[*i] + *i as i32 * 24).unwrap_or(0);
+            let i = (0..n)
+                .min_by_key(|i| tall[*i] + *i as i32 * 24)
+                .unwrap_or(0);
             cols[i].append(&w);
             tall[i] += w.measure(gtk::Orientation::Vertical, 235).1 + 12;
             self.cards.borrow_mut().push((e.file.clone(), open));
@@ -541,14 +715,31 @@ impl Board {
 
 /// The ten note colors, and "no color".
 pub fn swatches(now: &str, any: bool, pick: impl Fn(&str) + 'static) -> gtk::Grid {
-    let g = gtk::Grid::builder().row_spacing(8).column_spacing(8).margin_top(6).margin_bottom(6).margin_start(6).margin_end(6).build();
+    let g = gtk::Grid::builder()
+        .row_spacing(8)
+        .column_spacing(8)
+        .margin_top(6)
+        .margin_bottom(6)
+        .margin_start(6)
+        .margin_end(6)
+        .build();
     let pick = Rc::new(pick);
     let mut first: Option<gtk::ToggleButton> = None;
     for (i, c) in std::iter::once("").chain(COLORS).enumerate() {
         let b = gtk::ToggleButton::new();
         b.add_css_class("swatch");
-        b.add_css_class(&if c.is_empty() { "none".to_string() } else { format!("c-{c}") });
-        let name = if !c.is_empty() { format!("{}{}", c[..1].to_uppercase(), &c[1..]) } else if any { "Any color".into() } else { "No color".into() };
+        b.add_css_class(&if c.is_empty() {
+            "none".to_string()
+        } else {
+            format!("c-{c}")
+        });
+        let name = if !c.is_empty() {
+            format!("{}{}", c[..1].to_uppercase(), &c[1..])
+        } else if any {
+            "Any color".into()
+        } else {
+            "No color".into()
+        };
         b.set_tooltip_text(Some(&name));
         b.update_property(&[gtk::accessible::Property::Label(&name)]);
         b.set_group(first.as_ref());
@@ -581,11 +772,19 @@ pub fn chip(icon: &str, s: &str) -> gtk::Box {
 fn markup(t: &str, lines: usize) -> String {
     let all = rich::parse(t);
     let mut out: Vec<String> = vec![];
-    for l in all.iter().skip_while(|l| l.plain().trim().is_empty()).take(lines) {
+    for l in all
+        .iter()
+        .skip_while(|l| l.plain().trim().is_empty())
+        .take(lines)
+    {
         let mut s = String::new();
         for (r, st) in &l.runs {
             let mut r = glib::markup_escape_text(r).to_string();
-            for (on, tag) in [(st.bold || l.heading > 0, "b"), (st.italic, "i"), (st.under, "u")] {
+            for (on, tag) in [
+                (st.bold || l.heading > 0, "b"),
+                (st.italic, "i"),
+                (st.under, "u"),
+            ] {
                 if on {
                     r = format!("<{tag}>{r}</{tag}>");
                 }
@@ -606,7 +805,11 @@ fn card(app: &Shared, e: &Entry, drag: bool) -> (gtk::Widget, gtk::Button) {
     let all = gtk::Box::new(gtk::Orientation::Vertical, 0);
     if let Some(n) = &e.note {
         if let Some(p) = n.photos.first() {
-            let pic = gtk::Picture::builder().content_fit(gtk::ContentFit::Cover).height_request(130).can_shrink(true).build();
+            let pic = gtk::Picture::builder()
+                .content_fit(gtk::ContentFit::Cover)
+                .height_request(130)
+                .can_shrink(true)
+                .build();
             pic.set_overflow(gtk::Overflow::Hidden);
             pic.add_css_class("thumb");
             app.thumb(&e.file, p, 480, &pic);
@@ -736,7 +939,9 @@ fn card(app: &Shared, e: &Entry, drag: bool) -> (gtk::Widget, gtk::Button) {
     let right = gtk::GestureClick::builder().button(3).build();
     let (a, f, o) = (app.clone(), e.file.clone(), over.downgrade());
     let menu = Rc::new(move |x: f64, y: f64| {
-        let (Some(o), Some(e)) = (o.upgrade(), a.entry(&f)) else { return };
+        let (Some(o), Some(e)) = (o.upgrade(), a.entry(&f)) else {
+            return;
+        };
         let m = gtk::PopoverMenu::from_model(Some(&note_menu(&e, false)));
         m.set_parent(&o);
         m.set_has_arrow(false);
@@ -745,7 +950,9 @@ fn card(app: &Shared, e: &Entry, drag: bool) -> (gtk::Widget, gtk::Button) {
         m.connect_closed(|m| {
             // Later: the chosen action runs after this, and needs the menu still in place.
             let m = m.clone();
-            glib::timeout_add_local_once(std::time::Duration::from_millis(400), move || m.unparent());
+            glib::timeout_add_local_once(std::time::Duration::from_millis(400), move || {
+                m.unparent()
+            });
         });
         m.popup();
     });
@@ -757,7 +964,9 @@ fn card(app: &Shared, e: &Entry, drag: bool) -> (gtk::Widget, gtk::Button) {
     over.add_controller(right);
     let keys = gtk::EventControllerKey::new();
     keys.connect_key_pressed(move |_, k, _, mods| {
-        if k == gdk::Key::Menu || (k == gdk::Key::F10 && mods.contains(gdk::ModifierType::SHIFT_MASK)) {
+        if k == gdk::Key::Menu
+            || (k == gdk::Key::F10 && mods.contains(gdk::ModifierType::SHIFT_MASK))
+        {
             menu(20.0, 20.0);
             return glib::Propagation::Stop;
         }
@@ -766,12 +975,20 @@ fn card(app: &Shared, e: &Entry, drag: bool) -> (gtk::Widget, gtk::Button) {
     over.add_controller(keys);
 
     if drag {
-        let d = gtk::DragSource::builder().actions(gdk::DragAction::MOVE).build();
+        let d = gtk::DragSource::builder()
+            .actions(gdk::DragAction::MOVE)
+            .build();
         let (f, o) = (e.file.clone(), open.downgrade());
         d.connect_prepare(move |d, x, y| {
             let o = o.upgrade()?;
-            d.set_icon(Some(&gtk::WidgetPaintable::new(Some(&o))), x as i32, y as i32);
-            Some(gdk::ContentProvider::for_value(&format!("phosphor-note:{f}").to_value()))
+            d.set_icon(
+                Some(&gtk::WidgetPaintable::new(Some(&o))),
+                x as i32,
+                y as i32,
+            );
+            Some(gdk::ContentProvider::for_value(
+                &format!("phosphor-note:{f}").to_value(),
+            ))
         });
         open.add_controller(d);
         let t = gtk::DropTarget::new(glib::Type::STRING, gdk::DragAction::MOVE);
@@ -784,13 +1001,26 @@ fn card(app: &Shared, e: &Entry, drag: bool) -> (gtk::Widget, gtk::Button) {
         t.connect_leave(move |_| o.remove_css_class("drop-card"));
         let (a, f) = (app.clone(), e.file.clone());
         t.connect_drop(move |_, v, _, _| {
-            let Some(from) = v.get::<String>().ok().and_then(|s| s.strip_prefix("phosphor-note:").map(String::from)) else { return false };
+            let Some(from) = v
+                .get::<String>()
+                .ok()
+                .and_then(|s| s.strip_prefix("phosphor-note:").map(String::from))
+            else {
+                return false;
+            };
             if from != f {
                 // Dropped on a later card: after it. On an earlier one: before it.
                 let next = {
                     let s = a.store.borrow();
-                    let v: Vec<&str> = s.sorted(Place::Board, "own").iter().map(|e| e.file.as_str()).collect();
-                    let (x, y) = (v.iter().position(|n| *n == from), v.iter().position(|n| *n == f));
+                    let v: Vec<&str> = s
+                        .sorted(Place::Board, "own")
+                        .iter()
+                        .map(|e| e.file.as_str())
+                        .collect();
+                    let (x, y) = (
+                        v.iter().position(|n| *n == from),
+                        v.iter().position(|n| *n == f),
+                    );
                     match (x, y) {
                         (Some(x), Some(y)) if x < y => v.get(y + 1).map(|s| s.to_string()),
                         _ => Some(f.clone()),
@@ -808,7 +1038,13 @@ fn card(app: &Shared, e: &Entry, drag: bool) -> (gtk::Widget, gtk::Button) {
 }
 
 fn adw_wrap() -> gtk::FlowBox {
-    let f = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).column_spacing(5).row_spacing(5).max_children_per_line(12).homogeneous(false).build();
+    let f = gtk::FlowBox::builder()
+        .selection_mode(gtk::SelectionMode::None)
+        .column_spacing(5)
+        .row_spacing(5)
+        .max_children_per_line(12)
+        .homogeneous(false)
+        .build();
     f.set_can_target(false);
     f.set_can_focus(false);
     f.set_halign(gtk::Align::Start);
@@ -829,13 +1065,23 @@ pub fn note_menu(e: &Entry, editor: bool) -> gio::Menu {
     if !editor {
         one.append(Some("Open in its own window"), Some("note.window"));
         if readable {
-            one.append(Some(if e.pinned() { "Unpin" } else { "Pin" }), Some("note.pin"));
+            one.append(
+                Some(if e.pinned() { "Unpin" } else { "Pin" }),
+                Some("note.pin"),
+            );
             one.append(Some("Color…"), Some("note.color"));
             one.append(Some("Labels…"), Some("note.labels"));
             one.append(Some("Reminder…"), Some("note.reminder"));
         }
     } else {
-        one.append(Some(if e.note.as_ref().is_some_and(Note::has_list) { "Turn into plain text" } else { "Turn into a checklist" }), Some("note.list"));
+        one.append(
+            Some(if e.note.as_ref().is_some_and(Note::has_list) {
+                "Turn into plain text"
+            } else {
+                "Turn into a checklist"
+            }),
+            Some("note.list"),
+        );
         if e.note.as_ref().is_some_and(Note::has_list) {
             one.append(Some("Untick all"), Some("note.untick"));
             one.append(Some("Delete ticked items"), Some("note.clear-ticked"));
@@ -857,14 +1103,29 @@ pub fn note_menu(e: &Entry, editor: bool) -> gio::Menu {
     }
     m.append_section(None, &two);
     let three = gio::Menu::new();
-    three.append(Some(if e.place == Place::Archive { "Put back on the board" } else { "Archive" }), Some(if e.place == Place::Archive { "note.unarchive" } else { "note.archive" }));
+    three.append(
+        Some(if e.place == Place::Archive {
+            "Put back on the board"
+        } else {
+            "Archive"
+        }),
+        Some(if e.place == Place::Archive {
+            "note.unarchive"
+        } else {
+            "note.archive"
+        }),
+    );
     three.append(Some("Delete…"), Some("note.delete"));
     m.append_section(None, &three);
     m
 }
 
 /// The actions behind `note_menu`, for the note that is `file` when one is used.
-pub fn note_actions(app: &Shared, on: &impl IsA<gtk::Widget>, file: &str) -> gio::SimpleActionGroup {
+pub fn note_actions(
+    app: &Shared,
+    on: &impl IsA<gtk::Widget>,
+    file: &str,
+) -> gio::SimpleActionGroup {
     let g = gio::SimpleActionGroup::new();
     let add = |name: &str, f: fn(&Shared, &str)| {
         let act = gio::SimpleAction::new(name, None);

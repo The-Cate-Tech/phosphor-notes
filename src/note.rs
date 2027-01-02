@@ -5,7 +5,9 @@
 use crate::remind::Reminder;
 use crate::rich;
 
-pub const COLORS: [&str; 10] = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "brown", "gray"];
+pub const COLORS: [&str; 10] = [
+    "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "brown", "gray",
+];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Item {
@@ -38,13 +40,24 @@ pub struct Note {
 }
 
 pub fn now() -> String {
-    gtk::glib::DateTime::now_local().and_then(|d| d.format("%Y-%m-%dT%H:%M:%S")).map(Into::into).unwrap_or_default()
+    gtk::glib::DateTime::now_local()
+        .and_then(|d| d.format("%Y-%m-%dT%H:%M:%S"))
+        .map(Into::into)
+        .unwrap_or_default()
 }
 
 /// Labels live in a comma-separated list, so a few characters can't be in them.
 pub fn clean_label(s: &str) -> String {
-    let s: String = s.chars().filter(|c| !matches!(c, ',' | '[' | ']' | '\n' | '\r')).collect();
-    s.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(40).collect()
+    let s: String = s
+        .chars()
+        .filter(|c| !matches!(c, ',' | '[' | ']' | '\n' | '\r'))
+        .collect();
+    s.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(40)
+        .collect()
 }
 
 fn item(line: &str) -> Option<Item> {
@@ -56,26 +69,46 @@ fn item(line: &str) -> Option<Item> {
     };
     let rest = rest[1..].strip_prefix(']')?;
     if rest.is_empty() {
-        return Some(Item { text: String::new(), done });
+        return Some(Item {
+            text: String::new(),
+            done,
+        });
     }
-    Some(Item { text: rest.strip_prefix(' ')?.to_string(), done })
+    Some(Item {
+        text: rest.strip_prefix(' ')?.to_string(),
+        done,
+    })
 }
 
 fn photo(line: &str) -> Option<String> {
-    let name = line.strip_prefix("![photo](attachments/")?.strip_suffix(')')?;
+    let name = line
+        .strip_prefix("![photo](attachments/")?
+        .strip_suffix(')')?;
     // A name from a file someone else wrote must never point outside the folder.
-    let safe = !name.is_empty() && !name.starts_with('.') && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
+    let safe = !name.is_empty()
+        && !name.starts_with('.')
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
     safe.then(|| name.to_string())
 }
 
 impl Note {
     pub fn new() -> Note {
         let t = now();
-        Note { created: t.clone(), changed: t, blocks: vec![Block::Text(String::new())], ..Default::default() }
+        Note {
+            created: t.clone(),
+            changed: t,
+            blocks: vec![Block::Text(String::new())],
+            ..Default::default()
+        }
     }
 
     pub fn new_list() -> Note {
-        Note { blocks: vec![Block::List(vec![Item::default()])], ..Note::new() }
+        Note {
+            blocks: vec![Block::List(vec![Item::default()])],
+            ..Note::new()
+        }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -102,7 +135,12 @@ impl Note {
         if !self.title.trim().is_empty() {
             return self.title.trim().to_string();
         }
-        self.plain().lines().map(str::trim).find(|l| !l.is_empty()).map(|l| l.chars().take(60).collect()).unwrap_or_else(|| "Untitled note".into())
+        self.plain()
+            .lines()
+            .map(str::trim)
+            .find(|l| !l.is_empty())
+            .map(|l| l.chars().take(60).collect())
+            .unwrap_or_else(|| "Untitled note".into())
     }
 
     /// Text and lists merged where they touch, and no block missing: what the editor needs.
@@ -135,15 +173,27 @@ impl Note {
                     let mut lines = vec![];
                     for i in l {
                         let mut line = rich::Line::default();
-                        i.text.chars().for_each(|c| line.push(c, Default::default()));
+                        i.text
+                            .chars()
+                            .for_each(|c| line.push(c, Default::default()));
                         lines.push(line);
                     }
                     Block::Text(rich::write(&lines))
                 }
                 Block::Text(t) if !to_text => {
-                    let items: Vec<Item> =
-                        rich::plain(&t).lines().filter(|l| !l.trim().is_empty()).map(|l| Item { text: l.trim().into(), done: false }).collect();
-                    Block::List(if items.is_empty() { vec![Item::default()] } else { items })
+                    let items: Vec<Item> = rich::plain(&t)
+                        .lines()
+                        .filter(|l| !l.trim().is_empty())
+                        .map(|l| Item {
+                            text: l.trim().into(),
+                            done: false,
+                        })
+                        .collect();
+                    Block::List(if items.is_empty() {
+                        vec![Item::default()]
+                    } else {
+                        items
+                    })
                 }
                 other => other,
             });
@@ -178,7 +228,10 @@ impl Note {
         h.push("---".into());
         let mut body = vec![];
         if !self.title.trim().is_empty() {
-            body.push(format!("# {}", self.title.replace(['\n', '\r'], " ").trim()));
+            body.push(format!(
+                "# {}",
+                self.title.replace(['\n', '\r'], " ").trim()
+            ));
             body.push(String::new());
         }
         for b in &self.blocks {
@@ -190,7 +243,11 @@ impl Note {
                 })),
             }
         }
-        body.extend(self.photos.iter().map(|p| format!("![photo](attachments/{p})")));
+        body.extend(
+            self.photos
+                .iter()
+                .map(|p| format!("![photo](attachments/{p})")),
+        );
         format!("{}\n{}\n", h.join("\n"), body.join("\n"))
     }
 
@@ -199,10 +256,23 @@ impl Note {
         let mut n = Note::default();
         let mut untitled = false;
         let mut body = text.as_str();
-        if let Some((head, rest)) = text.strip_prefix("---\n").and_then(|t| t.split_once("\n---\n").or_else(|| t.strip_suffix("\n---").map(|h| (h, "")))) {
-            let keyed = |l: &str| l.split_once(':').is_some_and(|(k, _)| !k.is_empty() && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'));
+        if let Some((head, rest)) = text.strip_prefix("---\n").and_then(|t| {
+            t.split_once("\n---\n")
+                .or_else(|| t.strip_suffix("\n---").map(|h| (h, "")))
+        }) {
+            let keyed = |l: &str| {
+                l.split_once(':').is_some_and(|(k, _)| {
+                    !k.is_empty()
+                        && k.chars()
+                            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+                })
+            };
             // A hand-written file may start with a plain horizontal line; that isn't a header.
-            if head.lines().find(|l| !l.trim().is_empty()).is_some_and(keyed) {
+            if head
+                .lines()
+                .find(|l| !l.trim().is_empty())
+                .is_some_and(keyed)
+            {
                 body = rest;
                 for l in head.lines().filter(|l| !l.trim().is_empty()) {
                     let (k, v) = l.split_once(':').unwrap_or((l, ""));
@@ -210,7 +280,12 @@ impl Note {
                     match k {
                         "color" if COLORS.contains(&v) => n.color = v.into(),
                         "labels" => {
-                            for x in v.trim_matches(['[', ']']).split(',').map(clean_label).filter(|x| !x.is_empty()) {
+                            for x in v
+                                .trim_matches(['[', ']'])
+                                .split(',')
+                                .map(clean_label)
+                                .filter(|x| !x.is_empty())
+                            {
                                 if !n.labels.contains(&x) {
                                     n.labels.push(x);
                                 }
@@ -280,14 +355,27 @@ mod tests {
         n.photos = vec!["a1b2.jpg".into()];
         n.blocks = vec![
             Block::Text("For **Sunday**\n".into()),
-            Block::List(vec![Item { text: "Milk".into(), done: true }, Item { text: "- [x] not a box".into(), done: false }, Item::default()]),
+            Block::List(vec![
+                Item {
+                    text: "Milk".into(),
+                    done: true,
+                },
+                Item {
+                    text: "- [x] not a box".into(),
+                    done: false,
+                },
+                Item::default(),
+            ]),
             Block::Text("\nAsk about the ham".into()),
         ];
         assert_eq!(Note::read(&n.write()), n);
         n.title.clear();
         n.blocks = vec![Block::Text("# A heading, not the title".into())];
         assert_eq!(Note::read(&n.write()), n);
-        assert_eq!(Note::read(&Note::new_list().write()).blocks, Note::new_list().blocks);
+        assert_eq!(
+            Note::read(&Note::new_list().write()).blocks,
+            Note::new_list().blocks
+        );
     }
 
     #[test]
@@ -295,20 +383,28 @@ mod tests {
         let n = Note::read("# Trip\nPack:\n- [ ] Tent\n- [X] Stove\n\nDone.\n");
         assert_eq!(n.title, "Trip");
         assert_eq!(n.blocks.len(), 3);
-        assert_eq!(Note::read("---\nJust a line above\n---\nx").blocks, vec![Block::Text("---\nJust a line above\n---\nx".into())]);
+        assert_eq!(
+            Note::read("---\nJust a line above\n---\nx").blocks,
+            vec![Block::Text("---\nJust a line above\n---\nx".into())]
+        );
         assert_eq!(Note::read("").blocks, vec![Block::Text(String::new())]);
     }
 
     #[test]
     fn a_photo_can_not_point_outside_the_folder() {
         for bad in ["../../.ssh/id_rsa", ".hidden", "/etc/passwd", ""] {
-            assert!(Note::read(&format!("x\n![photo](attachments/{bad})")).photos.is_empty());
+            assert!(Note::read(&format!("x\n![photo](attachments/{bad})"))
+                .photos
+                .is_empty());
         }
     }
 
     #[test]
     fn text_to_list_and_back() {
-        let mut n = Note { blocks: vec![Block::Text("Milk\n\n2 * eggs\n**Bread**".into())], ..Note::new() };
+        let mut n = Note {
+            blocks: vec![Block::Text("Milk\n\n2 * eggs\n**Bread**".into())],
+            ..Note::new()
+        };
         n.toggle_list();
         assert_eq!(n.plain(), "Milk\n2 * eggs\nBread");
         assert!(n.has_list());
